@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import type { RootState } from "../store";
 import {
+  ArrowUp,
   Facebook,
   Instagram,
   Linkedin,
@@ -17,6 +20,15 @@ const Footer: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const currentYear = new Date().getFullYear();
+
+  const reduxUserId = useSelector(
+    (state: RootState) => state.auth?.userId || state.auth?.accessToken
+  );
+  const isLoggedIn = Boolean(
+    reduxUserId ||
+      (typeof window !== "undefined" &&
+        (localStorage.getItem("userId") || localStorage.getItem("accessToken")))
+  );
 
   const LOGIN_URL = "/whatsapplogin";
 
@@ -68,7 +80,7 @@ const Footer: React.FC = () => {
     },
     {
       icon: <Youtube className="h-4 w-4" />,
-      href: "https://www.youtube.com/@askoxyDOTai",
+      href: "https://www.youtube.com/@tvradhakrishna",
       label: "YouTube",
       iconColor: "#FF0000",
     },
@@ -130,9 +142,34 @@ const Footer: React.FC = () => {
     },
   ];
 
-  // const scrollToTop = () => {
-  //   window.scrollTo({ top: 0, behavior: "smooth" });
-  // };
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const footerEcosystemLinks = [
+    { label: "TVRADHAKRISHNA.COM", href: "https://tvradhakrishna.com/" },
+    { label: "BLOGS", href: "https://www.askoxy.ai/myblogs" },
+    { label: "JOBS", href: "https://www.askoxy.ai/viewjobdetails/default/ALL" },
+    { label: "RADHAI", href: "https://www.askoxy.ai/radhAI" },
+    { label: "OXYNEWS", href: "https://www.askoxy.ai/oxynews" },
+    { label: "OXYJOURNEYS", href: "https://www.oxyjourneys.com/" },
+    { label: "BUY GOLD & SILVER", href: "https://www.oxygold.ai/" },
+    { label: "LENDER", href: "https://www.user.oxyloans.com/register" },
+    {
+      label: "BORROWER",
+      href: "https://www.user.oxyloans.com/borrower_register",
+    },
+    {
+      label: "OXYBRICKS",
+      href: "https://www.oxybricks.world/interact/register/",
+    },
+    { label: "STUDY ABROAD", href: "https://www.askoxy.ai/studyabroad" },
+    { label: "BHARATH AI STORE", href: "https://www.askoxy.ai/bharath-aistore" },
+    { label: "OXYGLOBAL.TECH", href: "https://www.oxyglobal.tech/" },
+    { label: "OXYCHAIN", href: "http://bmv.money:2750/" },
+    { label: "OXYFINSERV", href: "https://www.oxyfinserv.com/" },
+    { label: "OXYLOANS", href: "https://oxyloans.com/" },
+  ];
 
   return (
     <footer className="bg-white">
@@ -338,6 +375,25 @@ const Footer: React.FC = () => {
           </div>
         </div>
 
+        {/* Ecosystem Links - Only displayed without login */}
+        {!isLoggedIn && (
+          <div className="border-t border-gray-200 mt-8 pt-8">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-7 md:gap-x-8 gap-y-2.5 sm:gap-y-3 max-w-6xl mx-auto text-center px-4">
+              {footerEcosystemLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs sm:text-[13px] font-semibold text-gray-700 hover:text-purple-600 transition-colors uppercase tracking-wider whitespace-nowrap"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Footer Bottom */}
         <div className="border-t border-gray-200 mt-8 pt-6 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs sm:text-sm text-gray-600">
           <span>
@@ -365,14 +421,14 @@ const Footer: React.FC = () => {
               Contact Us
             </Link>
           </div>
-          {/* <button
+          <button
             onClick={scrollToTop}
-            className="flex items-center hover:text-purple-600 transition-colors mt-2 sm:mt-0 group"
+            className="flex items-center hover:text-purple-600 transition-colors mt-2 sm:mt-0 group cursor-pointer"
             aria-label="Scroll to top"
           >
-            <span className="mr-2">Back to top</span>
-            <ArrowUp className="w-4 h-4 transform group-hover:-translate-y-1 transition-transform" />
-          </button> */}
+            <span className="mr-1.5">Back to top</span>
+            <ArrowUp className="w-3.5 h-3.5 transform group-hover:-translate-y-0.5 transition-transform" />
+          </button>
         </div>
       </div>
     </footer>

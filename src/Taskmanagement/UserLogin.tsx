@@ -19,7 +19,7 @@ import {
   ExclamationCircleOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import taskbg from "../assets/img/taskbg.webp";
+import { useTaskGreetingImage } from "./taskGreetingUtils";
 
 const { Title, Paragraph } = Typography;
 
@@ -39,6 +39,7 @@ interface LoginErrorResponse {
 }
 
 const UserLogin: React.FC = () => {
+  const { src: greetingImage, alt: greetingAlt } = useTaskGreetingImage();
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
@@ -193,8 +194,8 @@ const UserLogin: React.FC = () => {
         {/* Left Side: Hidden on mobile, visible on desktop/tablet */}
         <div className="hidden md:flex md:w-[52%] relative overflow-hidden items-center justify-center md:min-h-full">
           <img
-            src={taskbg}
-            alt="Oxy Employee"
+            src={greetingImage}
+            alt={greetingAlt}
             className="w-full h-full object-fill select-none block"
           />
         </div>

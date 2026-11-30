@@ -422,7 +422,8 @@ const Home: React.FC = () => {
 
   const updateProducts = (items: Item[]) => {
     setProductsLoading(true);
-    const sortedItems = sortItemsByQuantityAndName(items);
+    const inStockItems = items.filter((item) => Number(item.quantity ?? 0) > 0);
+    const sortedItems = sortItemsByQuantityAndName(inStockItems);
     const productItems = sortedItems.map((item) => ({
       itemId: item.itemId,
       title: item.itemName,
@@ -467,6 +468,10 @@ const Home: React.FC = () => {
         (categoryGroup: { categoryType: string; categories: Category[] }) => {
           categoryGroup.categories.forEach((category: Category) => {
             category.itemsResponseDtoList.forEach((item: Item) => {
+              // ✅ Filter out items where quantity <= 0 (hide 0 quantity items completely)
+              if (Number(item.quantity ?? 0) <= 0) {
+                return;
+              }
               // ✅ Keep unique by itemId only
               if (!uniqueItemsMap.has(item.itemId)) {
                 uniqueItemsMap.set(item.itemId, {
@@ -1212,9 +1217,9 @@ const Home: React.FC = () => {
   };
 
   const renderProductItem = (item: DashboardItem, index: number) => {
-    // if (item.quantity === 0) {
-    //   return null;
-    // }
+    if (Number(item.quantity ?? 0) <= 0) {
+      return null;
+    }
     const isSoldOut = item.quantity === 0;
 
     const weight = parseFloat(item.weight || "0");
@@ -1504,7 +1509,7 @@ const Home: React.FC = () => {
 
   useEffect(() => {
     let validProducts = products.filter((product) => {
-      if (product.quantity === undefined) return false;
+      if (product.quantity === undefined || Number(product.quantity ?? 0) <= 0) return false;
 
       if (searchTerm.trim() !== "") {
         return product.title.toLowerCase().includes(searchTerm.toLowerCase());
@@ -1583,9 +1588,10 @@ const Home: React.FC = () => {
     setActiveCategoryType(categoryTypeMap[categoryName] || "ALL");
 
     if (category) {
-      const sortedItems = sortItemsByQuantityAndName(
-        category.itemsResponseDtoList,
+      const inStockItems = (category.itemsResponseDtoList || []).filter(
+        (item) => Number(item.quantity ?? 0) > 0,
       );
+      const sortedItems = sortItemsByQuantityAndName(inStockItems);
       const productItems = sortedItems.map((item) => ({
         itemId: item.itemId,
         title: item.itemName,

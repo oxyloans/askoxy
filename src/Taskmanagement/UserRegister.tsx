@@ -10,7 +10,7 @@ import {
   LockOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import taskbg from "../assets/img/taskbg.webp";
+import { useTaskGreetingImage } from "./taskGreetingUtils";
 import OtpInput from "./OtpInput";
 
 interface RegisterResponse {
@@ -24,6 +24,7 @@ interface RegisterResponse {
 }
 
 const UserRegister: React.FC = () => {
+  const { src: greetingImage, alt: greetingAlt } = useTaskGreetingImage();
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
@@ -223,8 +224,8 @@ const UserRegister: React.FC = () => {
         {/* Left Side: Hidden on mobile, visible on desktop/tablet */}
         <div className="hidden md:flex md:w-[52%] relative overflow-hidden items-center justify-center md:min-h-full">
           <img
-            src={taskbg}
-            alt="Oxy Employee"
+            src={greetingImage}
+            alt={greetingAlt}
             className="w-full h-full object-fill select-none block"
           />
         </div>

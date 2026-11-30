@@ -895,7 +895,7 @@ const Ricebags: React.FC = () => {
               categoryType: group.categoryType?.toUpperCase() || "OTHERS", // ✅ Inject categoryType from group
               categoryImage: category.categoryImage || null,
               // Filter out sold-out items (quantity === 0) and normalize weight
-              itemsResponseDtoList: category.itemsResponseDtoList.map(
+              itemsResponseDtoList: category.itemsResponseDtoList.filter((item: any) => Number(item.quantity ?? 0) > 0).map(
                 (item) => ({
                   ...item,
                   categoryType: group.categoryType?.toUpperCase() || "OTHERS",
@@ -911,6 +911,7 @@ const Ricebags: React.FC = () => {
         const uniqueItemsMap = new Map<string, Item>();
         allCategories.forEach((category) => {
           category.itemsResponseDtoList.forEach((item) => {
+            if (Number(item.quantity ?? 0) <= 0) return;
             if (!uniqueItemsMap.has(item.itemId)) {
               uniqueItemsMap.set(item.itemId, item);
             }

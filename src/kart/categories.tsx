@@ -809,6 +809,9 @@ const Categories: React.FC<CategoriesProps> = ({
       });
     }
 
+    // 4️⃣ Filter out items where quantity <= 0 (do not display 0-quantity items in UI)
+    items = items.filter((item) => Number(item.quantity ?? 0) > 0);
+
     return items;
   };
 
@@ -1273,6 +1276,9 @@ const Categories: React.FC<CategoriesProps> = ({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 sm:gap-4 px-2 sm:px-0">
             {getCurrentCategoryItems().map((item) => {
               const qty = Number(item.quantity ?? 0);
+              if (qty <= 0) {
+                return null;
+              }
 
               const isSoldOut = qty <= 0;
 
