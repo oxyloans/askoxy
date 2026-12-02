@@ -1,17 +1,18 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useState, Suspense, lazy } from "react";
 import { Sparkles, Mic, ShoppingCart, X, Search, Menu, LogOut } from "lucide-react";
 import { FaUserCircle } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
-import ValidationPopup from "../kart/ValidationPopup";
 import AskOxyLogo from "../assets/img/askoxylogoblack.webp";
 import { CartContext } from "../until/CartContext";
 import SearchBar from "../kart/SearchBar";
 import BASE_URL from "../Config";
 import customerApi from "../utils/axiosInstances";
-import VoiceWindow from "./VoiceWindow";
 import { store } from "../store";
 import { logout } from "../store/authSlice";
+
+const ValidationPopup = lazy(() => import("../kart/ValidationPopup"));
+const VoiceWindow = lazy(() => import("./VoiceWindow"));
 
 interface HeaderProps {
   cartCount?: number;
@@ -247,6 +248,9 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
             <img
               src={AskOxyLogo}
               alt="AskOxyLogo"
+              width={118}
+              height={44}
+              fetchPriority="high"
               onClick={() => navigate("/main/dashboard/home")}
               className="h-7 w-auto max-w-[78px] flex-shrink-0 cursor-pointer object-contain sm:h-10 sm:max-w-[130px] lg:h-11"
             />
@@ -396,17 +400,23 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
         </div>
       </header>
 
-      {isVoiceOpen && <VoiceWindow onClose={() => setIsVoiceOpen(false)} />}
+      {isVoiceOpen && (
+        <Suspense fallback={null}>
+          <VoiceWindow onClose={() => setIsVoiceOpen(false)} />
+        </Suspense>
+      )}
 
       {showValidationPopup && (
-        <ValidationPopup
-          isOpen={showValidationPopup}
-          onClose={() => setShowValidationPopup(false)}
-          onAction={() => {
-            setShowValidationPopup(false);
-            navigate("/main/profile");
-          }}
-        />
+        <Suspense fallback={null}>
+          <ValidationPopup
+            isOpen={showValidationPopup}
+            onClose={() => setShowValidationPopup(false)}
+            onAction={() => {
+              setShowValidationPopup(false);
+              navigate("/main/profile");
+            }}
+          />
+        </Suspense>
       )}
     </>
   );

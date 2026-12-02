@@ -55,39 +55,39 @@ const Footer: React.FC = () => {
 
   const socialLinks = [
     {
-      icon: <Facebook className="h-4 w-4" />,
+      icon: <Facebook className="h-4 w-4" aria-hidden="true" />,
       href: "https://www.facebook.com/profile.php?id=61572388385568",
       label: "Facebook",
       iconColor: "#1877F2",
     },
     {
-      icon: <Instagram className="h-4 w-4" />,
+      icon: <Instagram className="h-4 w-4" aria-hidden="true" />,
       href: "https://www.instagram.com/askoxy.ai/",
       label: "Instagram",
       iconColor: "#E4405F",
     },
     {
-      icon: <Linkedin className="h-4 w-4" />,
+      icon: <Linkedin className="h-4 w-4" aria-hidden="true" />,
       href: "https://www.linkedin.com/company/askoxy/posts/?viewAsMember=true",
       label: "LinkedIn",
       iconColor: "#0A66C2",
     },
     {
-      icon: <FaXTwitter className="h-4 w-4" />,
+      icon: <FaXTwitter className="h-4 w-4" role="presentation" aria-hidden="true" />,
       href: "https://x.com/RadhakrishnaIND/status/1951525686373421101",
       label: "FaXTwitter",
       iconColor: "#000000",
     },
     {
-      icon: <Youtube className="h-4 w-4" />,
+      icon: <Youtube className="h-4 w-4" aria-hidden="true" />,
       href: "https://www.youtube.com/@tvradhakrishna",
       label: "YouTube",
       iconColor: "#FF0000",
     },
     {
-      icon: <SiThreads className="h-4 w-4" />,
+      icon: <SiThreads className="h-4 w-4" role="presentation" aria-hidden="true" />,
       href: "https://www.threads.com/settings/privacy?xmt=AQF02yNlcF0wi_nY3YiPVrIwoiDNSbMz5GuUGncZYLVu87A",
-      label: "SiThreads",
+      label: "Threads",
       iconColor: "#000000",
     },
   ];
@@ -169,6 +169,9 @@ const Footer: React.FC = () => {
     { label: "OXYCHAIN", href: "http://bmv.money:2750/" },
     { label: "OXYFINSERV", href: "https://www.oxyfinserv.com/" },
     { label: "OXYLOANS", href: "https://oxyloans.com/" },
+    { label: "DRAMA.MONEY", href: "https://drama.money/" },
+    { label: "OXYTALENT", href: "https://www.oxytalent.com" },
+    { label: "GCCMATE", href: "https://www.askoxy.ai/gccmate" },
   ];
 
   return (
@@ -180,6 +183,8 @@ const Footer: React.FC = () => {
             <img
               src={Logo}
               alt="ASKOXY.AI Logo"
+              width={128}
+              height={48}
               className="h-12 w-auto object-contain"
             />
             <p className="text-gray-600 text-xs sm:text-sm leading-relaxed">
@@ -217,7 +222,7 @@ const Footer: React.FC = () => {
                   <Link
                     key={service.name}
                     to={service.path}
-                    className="block text-xs sm:text-sm text-gray-900 hover:text-purple-600 transition-colors duration-200"
+                    className="block py-1 min-h-[28px] text-xs sm:text-sm text-gray-900 hover:text-purple-600 transition-colors duration-200"
                   >
                     {service.name}
                   </Link>
@@ -228,7 +233,7 @@ const Footer: React.FC = () => {
                     onClick={() =>
                       handleProtectedNavigation(service.redirectPath!)
                     }
-                    className="block text-left text-xs sm:text-sm text-gray-900 hover:text-purple-600 transition-colors duration-200 w-full"
+                    className="block py-1 min-h-[28px] text-left text-xs sm:text-sm text-gray-900 hover:text-purple-600 transition-colors duration-200 w-full"
                     disabled={isLoading}
                   >
                     {service.name}
@@ -306,16 +311,16 @@ const Footer: React.FC = () => {
                             {isTollFree ? (
                               <a
                                 href={`tel:${phone.content.replace(/\s+/g, "")}`}
-                                className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-bold text-[#0d2e63] bg-[#f0f6ff] hover:bg-white px-2.5 py-1 rounded-full border border-[#5b7fa8]/60 transition-all duration-200 whitespace-nowrap shadow-xs"
-                                title="Toll Free: 040 4189 7778"
+                                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0d2e63] hover:text-purple-600 transition-colors duration-200 whitespace-nowrap"
+                                title="Call Toll Free: 040 4189 7778 (24/7)"
                               >
-                                <span className="relative flex h-2 w-2">
+                                <span className="relative flex h-2 w-2 shrink-0">
                                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
                                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                                 </span>
                                 <span>Toll Free: {phone.content}</span>
-                                <span className="text-[10px] font-bold bg-[#eaf8ee] text-[#16a34a] border border-[#bbf7d0]/60 px-2 py-0.5 rounded-full ml-0.5">
-                                  24/7
+                                <span className="text-[11px] font-bold text-[#15803d]">
+                                  (24/7)
                                 </span>
                               </a>
                             ) : (
@@ -357,7 +362,9 @@ const Footer: React.FC = () => {
                 <img
                   src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg"
                   alt="Download on the App Store"
-                  className="w-28 sm:w-32"
+                  width={128}
+                  height={40}
+                  className="w-28 sm:w-32 h-auto"
                 />
               </a>
               <a
@@ -368,7 +375,9 @@ const Footer: React.FC = () => {
                 <img
                   src="https://s2.rdbuz.com/web/images/homeV2/appinstall/playStore.svg"
                   alt="Get it on Google Play"
-                  className="w-28 sm:w-32"
+                  width={128}
+                  height={40}
+                  className="w-28 sm:w-32 h-auto"
                 />
               </a>
             </div>

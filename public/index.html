@@ -116,42 +116,74 @@
       crossorigin="anonymous"
     /> -->
 
-    <!-- Google Analytics -->
-    <script
-      async
-      src="https://www.googletagmanager.com/gtag/js?id=G-7F5MXCYZ7W"
-    ></script>
-
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <!-- Cashfree SDK: deferred so it never blocks HTML parsing -->
-    <script src="https://sdk.cashfree.com/js/v3/cashfree.js" defer></script>
-
-    <!-- Meta Pixel Code (Optimized: single loader, deferred to idle to protect TBT & SI) -->
+    <!-- Google Analytics & Affiliate & Meta Pixel (deferred to idle to protect FCP, LCP & TBT) -->
     <script>
-      (function() {
-        var initPixel = function() {
-          if (window.fbq) return;
-          var n = window.fbq = function() {
-            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-          };
-          if (!window._fbq) window._fbq = n;
-          n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = [];
-          var t = document.createElement('script');
-          t.async = true;
-          t.src = 'https://connect.facebook.net/en_US/fbevents.js';
-          var s = document.getElementsByTagName('script')[0];
-          s.parentNode.insertBefore(t, s);
-          fbq('init', '1097599176380584');
-          fbq('init', '1568709441527846');
-          fbq('track', 'PageView');
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "G-7F5MXCYZ7W", {
+        send_page_view: true,
+        page_location: window.location.href,
+        page_path: window.location.pathname + window.location.search,
+      });
+
+      window.ire_o = "ire";
+      window.ire = window.ire || function () {
+        (window.ire.a = window.ire.a || []).push(arguments);
+      };
+
+      (function () {
+        var loadedThirdParty = false;
+        var loadScript = function (src) {
+          var s = document.createElement("script");
+          s.async = true;
+          s.src = src;
+          document.head.appendChild(s);
         };
 
-        if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(initPixel, { timeout: 2500 });
+        var initThirdParty = function () {
+          if (loadedThirdParty) return;
+          loadedThirdParty = true;
+
+          // Google Analytics
+          loadScript("https://www.googletagmanager.com/gtag/js?id=G-7F5MXCYZ7W");
+
+          // Affiliate Tracking Script
+          loadScript("https://d.impactradius-event.com/A2559068-91e7-45ee-a82f-39239d736b041.js");
+
+          // Meta Pixel
+          if (!window.fbq) {
+            var n = (window.fbq = function () {
+              n.callMethod
+                ? n.callMethod.apply(n, arguments)
+                : n.queue.push(arguments);
+            });
+            if (!window._fbq) window._fbq = n;
+            n.push = n;
+            n.loaded = true;
+            n.version = "2.0";
+            n.queue = [];
+            loadScript("https://connect.facebook.net/en_US/fbevents.js");
+            window.fbq("init", "1097599176380584");
+            window.fbq("init", "1568709441527846");
+            window.fbq("track", "PageView");
+          }
+        };
+
+        var scheduleInit = function () {
+          if ("requestIdleCallback" in window) {
+            window.requestIdleCallback(initThirdParty, { timeout: 3500 });
+          } else {
+            setTimeout(initThirdParty, 2000);
+          }
+        };
+
+        if (document.readyState === "complete") {
+          scheduleInit();
         } else {
-          window.addEventListener('load', function() {
-            setTimeout(initPixel, 1000);
-          });
+          window.addEventListener("load", scheduleInit, { once: true });
         }
       })();
     </script>
@@ -159,43 +191,6 @@
       <img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1097599176380584&ev=PageView&noscript=1" />
       <img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1568709441527846&ev=PageView&noscript=1" />
     </noscript>
-    <!-- End Meta Pixel Code -->
-
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag("js", new Date());
-     gtag("config", "G-7F5MXCYZ7W", {
-    send_page_view: true,
-    page_location: window.location.href,
-    page_path: window.location.pathname + window.location.search,
-  });
-    </script>
-
-    <!-- Affiliate Tracking Script -->
-    <script defer>
-      (function (a, b, c, d, e, f, g) {
-        e["ire_o"] = c;
-        e[c] =
-          e[c] ||
-          function () {
-            (e[c].a = e[c].a || []).push(arguments);
-          };
-        f = d.createElement(b);
-        g = d.getElementsByTagName(b)[0];
-        f.async = 1;
-        f.src = a;
-        g.parentNode.insertBefore(f, g);
-      })(
-        "https://d.impactradius-event.com/A2559068-91e7-45ee-a82f-39239d736b041.js",
-        "script",
-        "ire",
-        document,
-        window
-      );
-    </script>
 
     <!-- Custom Styles -->
     <style>

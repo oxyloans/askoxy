@@ -1,5 +1,8 @@
 import React, { useState, useMemo } from "react";
-import { useGoogleLogin } from "@react-oauth/google";
+import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
+
+const GOOGLE_CLIENT_ID =
+  "248971868314-2tmb04vre1dhhokt5b1lk75jdi8n1k0k.apps.googleusercontent.com";
 
 const PROPERTY_ID = "462928986";
 
@@ -371,4 +374,10 @@ function formatDuration(seconds: number): string {
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
-export default GoogleAnalyticsDashboard;
+const GoogleAnalyticsDashboardWithProvider: React.FC = () => (
+  <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+    <GoogleAnalyticsDashboard />
+  </GoogleOAuthProvider>
+);
+
+export default GoogleAnalyticsDashboardWithProvider;

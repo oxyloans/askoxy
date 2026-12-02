@@ -1,20 +1,23 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense, lazy } from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "./SidebarMain";
 import Header from "./HeaderMain";
 import Tabview from "./Tabview";
-import AIChatWindow from "./AIWindow";
 import BASE_URL from "../Config";
 import customerApi from "../utils/axiosInstances";
 
+const AIChatWindow = lazy(() => import("./AIWindow"));
+
 const Content1: React.FC = () => {
-  // Sidebar starts collapsed by default (desktop)
-  const [isCollapsed, setIsCollapsed] = useState(true);
+  const initialIsMobile =
+    typeof window !== "undefined" ? window.innerWidth < 768 : false;
+  // Sidebar starts collapsed by default (desktop) and expanded drawer on mobile
+  const [isCollapsed, setIsCollapsed] = useState(!initialIsMobile);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
   // AI Chat Window toggle state - closed by default on mobile
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(initialIsMobile);
   const [chatMessages, setChatMessages] = useState<any[]>([]);
   const [isAiChatAnimating, setIsAiChatAnimating] = useState(false);
 
@@ -187,7 +190,7 @@ const Content1: React.FC = () => {
       {/* Sidebar */}
       <aside
         className={`fixed left-0 h-[calc(100vh-4rem)] md:h-[calc(100vh-5rem)] 
-          transition-all duration-300 bg-white shadow-lg z-20 rounded-r-lg
+          transition-transform duration-300 bg-white shadow-lg z-20 rounded-r-lg
           ${widthClass}
           ${
             isMobileOpen ? "translate-x-0" : "-translate-x-full"
@@ -236,18 +239,20 @@ const Content1: React.FC = () => {
               : undefined
           }
         >
-          <AIChatWindow
-            isMobile={isMobile}
-            onClose={() => {
-              setIsAiChatAnimating(false);
-              setTimeout(() => setIsAiChatOpen(false), 300);
-            }}
-            onExternalRequest={(message) =>
-              console.log("External request:", message)
-            }
-            persistedMessages={chatMessages}
-            onMessagesChange={setChatMessages}
-          />
+          <Suspense fallback={null}>
+            <AIChatWindow
+              isMobile={isMobile}
+              onClose={() => {
+                setIsAiChatAnimating(false);
+                setTimeout(() => setIsAiChatOpen(false), 300);
+              }}
+              onExternalRequest={(message) =>
+                console.log("External request:", message)
+              }
+              persistedMessages={chatMessages}
+              onMessagesChange={setChatMessages}
+            />
+          </Suspense>
         </div>
       )}
 
@@ -327,7 +332,7 @@ const Content1: React.FC = () => {
       </button> */}
 
       <div
-        className={`transition-all duration-300
+        className={`transition-[padding] duration-300
           pt-16 md:pt-20
           ${
             isMobile

@@ -1186,14 +1186,14 @@ const App: React.FC = () => {
               !isRestrictedRoute() && <FloatingCallButton />}
             {localStorage.getItem("userId") &&
               !isRestrictedRoute() && <FloatingGiftOffersButton />} */}
-            {isLoggedIn && isRootRoute && <FloatingCallButton hideOnMobile />}
+            {/* {isLoggedIn && isRootRoute && <FloatingCallButton hideOnMobile />} */}
 
-            {isLoggedIn && isDashboardHomeRoute && (
+            {/* {isLoggedIn && isDashboardHomeRoute && (
               <>
                 <FloatingCallButton />
-                {/* <FloatingGiftOffersButton /> */}
+                <FloatingGiftOffersButton />
               </>
-            )}
+            )} */}
             <Routes>
               <Route path="/shopretail" element={<HomePage />} />
               <Route path="/shop-form" element={<ShopFormPage />} />

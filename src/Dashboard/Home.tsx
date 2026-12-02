@@ -4,10 +4,10 @@ import React, {
   useRef,
   useCallback,
   useContext,
+  Suspense,
+  lazy,
 } from "react";
-import axios from "axios";
 import { message, Modal } from "antd";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Coins,
   Bot,
@@ -24,10 +24,6 @@ import {
   Sparkles,
   MessageSquare,
   Zap,
-  Tag,
-  Gift,
-  Percent,
-  Timer,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Footer from "../components/Footer";
@@ -35,7 +31,6 @@ import BASE_URL, { resolveAskoxyUrl } from "../Config";
 import checkProfileCompletion from "../until/ProfileCheck";
 import { CartContext } from "../until/CartContext";
 import ProductOfferModals from "./ProductOffermodals";
-import RiceOfferFAQs from "./Faqs";
 import ProductImg1 from "../assets/img/ricecard1.webp";
 import ricecontainer1 from "../assets/img/steelcontainer.webp";
 import CryptoImg1 from "../assets/img/bmvcoin.webp";
@@ -57,6 +52,8 @@ import grocerie from "../assets/img/Groceries.webp";
 import rice from "../assets/img/rice.webp";
 import customerApi from "../utils/axiosInstances";
 import SilverOfferTooltip, { isSilverProduct } from "../components/SilverOfferTooltip";
+
+const RiceOfferFAQs = lazy(() => import("./Faqs"));
 
 // Define interfaces for Offer and UserEligibleOffer
 interface Offer {
@@ -92,17 +89,9 @@ interface UserEligibleOffer {
 }
 
 // Product Skeleton Component
-const ProductSkeleton: React.FC<{ index: number }> = ({ index }) => {
+const ProductSkeleton: React.FC = () => {
   return (
-    <motion.div
-      key={`skeleton-${index}`}
-      custom={index}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.05 }}
-      className="bg-white rounded-xl shadow-sm overflow-hidden relative transform transition-all duration-200 border border-gray-100"
-    >
+    <div className="bg-white rounded-xl shadow-sm overflow-hidden relative border border-gray-100">
       <div className="p-3">
         <div className="aspect-square mb-3 overflow-hidden rounded-lg bg-gray-200 animate-pulse" />
         <div className="space-y-2">
@@ -112,7 +101,7 @@ const ProductSkeleton: React.FC<{ index: number }> = ({ index }) => {
           <div className="h-8 bg-gray-200 rounded animate-pulse w-full mt-2" />
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };
 
@@ -694,8 +683,7 @@ const Home: React.FC = () => {
         setServices(fetchServices());
         setFreeGPTs(fetchFreeGPTs());
         setCryptocurrency(fetchCryptocurrency());
-        await fetchCartData();
-        await fetchCategories();
+        await Promise.all([fetchCartData(), fetchCategories()]);
         const userId = localStorage.getItem("userId");
         const accessToken = localStorage.getItem("accessToken");
         if (userId && accessToken) {
@@ -1187,57 +1175,18 @@ const Home: React.FC = () => {
     }
   };
 
-  const cardVariants = {
-    hidden: { opacity: 0, y: 10 },
-    visible: (i: number) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        delay: i * 0.03,
-        duration: 0.3,
-        ease: "easeOut",
-      },
-    }),
-    hover: {
-      scale: 1.02,
-      boxShadow: "0 4px 12px rgba(147, 51, 234, 0.1)",
-      transition: {
-        type: "spring",
-        stiffness: 300,
-        damping: 20,
-      },
-    },
-    exit: {
-      opacity: 0,
-      scale: 0.98,
-      transition: {
-        duration: 0.2,
-      },
-    },
-  };
-
-  const renderProductItem = (item: DashboardItem, index: number) => {
+  const renderProductItem = (item: DashboardItem, _index: number) => {
     if (Number(item.quantity ?? 0) <= 0) {
       return null;
     }
     const isSoldOut = item.quantity === 0;
 
-    const weight = parseFloat(item.weight || "0");
-    const hasOffer = weight === 1 || weight === 5;
-
     return (
-      <motion.div
+      <div
         key={item.itemId ?? item.id}
-        custom={index}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
-        whileHover="hover"
-        variants={cardVariants}
-        layoutId={`product-${item.itemId ?? item.id}`}
-        onHoverStart={() => setHoveredProduct(item.itemId ?? item.id ?? null)}
-        onHoverEnd={() => setHoveredProduct(null)}
-        className="bg-white rounded-xl shadow-sm overflow-hidden relative transform transition-all duration-200 border border-gray-100 hover:border-purple-200"
+        onMouseEnter={() => setHoveredProduct(item.itemId ?? item.id ?? null)}
+        onMouseLeave={() => setHoveredProduct(null)}
+        className="bg-white rounded-xl shadow-sm overflow-hidden relative transition-all duration-200 border border-gray-100 hover:border-purple-200 hover:shadow-md flex flex-col"
       >
         {item.itemMrp && item.itemPrice && item.itemMrp > item.itemPrice && (
           <div className="absolute left-0 top-0 z-10 w-auto">
@@ -1261,30 +1210,24 @@ const Home: React.FC = () => {
           onClick={() => handleItemClick(item)}
         >
           <div className="aspect-square mb-3 overflow-hidden rounded-lg bg-gray-50 relative group">
-            <motion.img
+            <img
               src={resolveAskoxyUrl(item.image) || "https://via.placeholder.com/150"}
               alt={item.title}
-              className="w-full h-full object-contain"
-              whileHover={{ scale: 1.05 }}
-              transition={{ type: "spring", stiffness: 300, damping: 10 }}
+              width={240}
+              height={240}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
             />
 
             {hoveredProduct === (item.itemId ?? item.id) && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="absolute inset-0 bg-purple-600 bg-opacity-5 flex items-center justify-center"
-              >
-                <motion.div
-                  initial={{ scale: 0.8 }}
-                  animate={{ scale: 1 }}
-                  className="bg-white bg-opacity-90 px-3 py-2 rounded-full shadow-sm"
-                >
+              <div className="absolute inset-0 bg-purple-600 bg-opacity-5 flex items-center justify-center transition-opacity duration-150">
+                <div className="bg-white bg-opacity-90 px-3 py-2 rounded-full shadow-sm transition-transform duration-150 scale-100">
                   <span className="text-purple-700 font-medium text-sm">
                     Quick View
                   </span>
-                </motion.div>
-              </motion.div>
+                </div>
+              </div>
             )}
           </div>
 
@@ -1321,19 +1264,22 @@ const Home: React.FC = () => {
             </div>
 
             {item.bmvCoins !== undefined && item.bmvCoins > 0 && (
-              <div className="w-full flex items-center justify-between text-[11px] bg-purple-50 text-purple-800 border border-purple-100 rounded px-2 py-0.5 mt-1">
+              <div className="w-full flex items-center justify-between text-[11px] bg-purple-50 text-purple-800 border border-purple-100 rounded pl-2 pr-1 py-0.5 mt-1">
                 <span className="font-semibold truncate">
                   Earn: <strong>{item.bmvCoins}</strong> BMVCOINS
                 </span>
-                <Info
-                  className="w-3.5 h-3.5 text-purple-600 cursor-pointer hover:text-purple-800 shrink-0 ml-1"
-                  // 👇 Updated onClick: set both modal item and visibility
+                <button
+                  type="button"
+                  aria-label="View BMV Coins details"
+                  className="inline-flex items-center justify-center min-w-[24px] min-h-[24px] text-purple-700 hover:text-purple-900 shrink-0 cursor-pointer"
                   onClick={(e) => {
                     e.stopPropagation();
                     setBmvModalItem(item); // Store the clicked product for the modal
                     setIsBmvModalVisible(true); // Show the modal
                   }}
-                />
+                >
+                  <Info className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
               </div>
             )}
 
@@ -1344,7 +1290,7 @@ const Home: React.FC = () => {
               {item.itemMrp &&
                 item.itemPrice &&
                 item.itemMrp > item.itemPrice && (
-                  <span className="text-xs sm:text-sm text-gray-400 line-through">
+                  <span className="text-xs sm:text-sm text-gray-600 line-through">
                     ₹{item.itemMrp}
                   </span>
                 )}
@@ -1353,15 +1299,10 @@ const Home: React.FC = () => {
             {item.itemId && cartItems[item.itemId] > 0 ? (
               <div className="mt-auto pt-2" onClick={(e) => e.stopPropagation()}>
                 <div className="grid grid-cols-2 gap-1.5 items-center">
-                  <motion.div
-                    className="flex items-center justify-between bg-purple-50 rounded-lg p-0.5 sm:p-1 border border-purple-200"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    <motion.button
-                      whileTap={{ scale: 0.95 }}
-                      className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-white rounded shadow-2xs text-purple-700 font-bold text-xs"
+                  <div className="flex items-center justify-between bg-purple-50 rounded-lg p-0.5 sm:p-1 border border-purple-200 transition-opacity duration-200">
+                    <button
+                      type="button"
+                      className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-white rounded shadow-2xs text-purple-700 font-bold text-xs transition-transform active:scale-95"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleQuantityChange(item, false);
@@ -1379,21 +1320,15 @@ const Home: React.FC = () => {
                       ) : (
                         "-"
                       )}
-                    </motion.button>
+                    </button>
 
-                    <motion.span
-                      className="font-bold text-xs text-purple-800 px-1"
-                      key={item.itemId ? cartItems[item.itemId] : 0}
-                      initial={{ scale: 1.2 }}
-                      animate={{ scale: 1 }}
-                      transition={{ type: "spring", stiffness: 300 }}
-                    >
+                    <span className="font-bold text-xs text-purple-800 px-1">
                       {item.itemId ? cartItems[item.itemId] : 0}
-                    </motion.span>
+                    </span>
 
-                    <motion.button
-                      whileTap={{ scale: 0.95 }}
-                      className={`w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-white rounded shadow-2xs text-purple-700 font-bold text-xs ${
+                    <button
+                      type="button"
+                      className={`w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-white rounded shadow-2xs text-purple-700 font-bold text-xs transition-transform active:scale-95 ${
                         item.itemId &&
                         item.quantity &&
                         cartItems[item.itemId] >= item.quantity
@@ -1425,13 +1360,12 @@ const Home: React.FC = () => {
                       ) : (
                         "+"
                       )}
-                    </motion.button>
-                  </motion.div>
+                    </button>
+                  </div>
 
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="ab-06__btn ab-06__btn--buynow w-full py-1.5 sm:py-2 px-1 text-xs font-bold shadow-2xs whitespace-nowrap"
+                  <button
+                    type="button"
+                    className="ab-06__btn ab-06__btn--buynow w-full py-1.5 sm:py-2 px-1 text-xs font-bold shadow-2xs whitespace-nowrap transition-transform hover:scale-[1.02] active:scale-[0.98]"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleBuyNow(item);
@@ -1439,19 +1373,18 @@ const Home: React.FC = () => {
                     disabled={isSoldOut || localStorage.getItem("TypeLogin") === "Caller"}
                   >
                     <span>Buy Now</span>
-                  </motion.button>
+                  </button>
                 </div>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-1.5 mt-auto pt-2" onClick={(e) => e.stopPropagation()}>
-                <motion.button
-                  whileHover={isSoldOut ? undefined : { scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`ab-06__btn ab-06__btn--cart w-full py-1.5 sm:py-2 px-1 text-[11px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none
+                <button
+                  type="button"
+                  className={`ab-06__btn ab-06__btn--cart w-full py-1.5 sm:py-2 px-1 text-[11px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none transition-transform active:scale-[0.98]
                     ${
                       isSoldOut
-                        ? "opacity-50 cursor-not-allowed border-gray-300 text-gray-400"
-                        : ""
+                        ? "opacity-50 cursor-not-allowed border-gray-300 text-gray-500"
+                        : "hover:scale-[1.02]"
                     }
                   `}
                   onClick={(e) => {
@@ -1474,16 +1407,15 @@ const Home: React.FC = () => {
                       "Add to Cart"
                     )}
                   </span>
-                </motion.button>
+                </button>
 
-                <motion.button
-                  whileHover={isSoldOut ? undefined : { scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`ab-06__btn ab-06__btn--buynow w-full py-1.5 sm:py-2 px-1 text-[11px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none
+                <button
+                  type="button"
+                  className={`ab-06__btn ab-06__btn--buynow w-full py-1.5 sm:py-2 px-1 text-[11px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none transition-transform active:scale-[0.98]
                     ${
                       isSoldOut
-                        ? "opacity-50 cursor-not-allowed border-gray-400 text-gray-400"
-                        : ""
+                        ? "opacity-50 cursor-not-allowed border-gray-400 text-gray-500"
+                        : "hover:scale-[1.02]"
                     }
                   `}
                   onClick={(e) => {
@@ -1498,12 +1430,12 @@ const Home: React.FC = () => {
                   }
                 >
                   <span>Buy Now</span>
-                </motion.button>
+                </button>
               </div>
             )}
           </div>
         </div>
-      </motion.div>
+      </div>
     );
   };
 
@@ -1658,44 +1590,6 @@ const Home: React.FC = () => {
     }
   };
 
-  const serviceCardVariants = {
-    hidden: { opacity: 0, y: 10 },
-    visible: (i: number) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        delay: i * 0.05,
-        duration: 0.3,
-      },
-    }),
-    hover: {
-      scale: 1.02,
-      boxShadow: "0 4px 12px rgba(139, 92, 246, 0.15)",
-      transition: {
-        duration: 0.2,
-      },
-    },
-  };
-
-  const digitialServiceVariants = {
-    hidden: { opacity: 0, y: 10 },
-    visible: (i: number) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        delay: i * 0.05,
-        duration: 0.3,
-      },
-    }),
-    hover: {
-      scale: 1.02,
-      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-      transition: {
-        duration: 0.2,
-      },
-    },
-  };
-
   const renderDigitalServiceCard = (
     item: DashboardItem,
     index: number,
@@ -1704,23 +1598,18 @@ const Home: React.FC = () => {
     const bgGradient =
       type === "gpt"
         ? "from-purple-600 to-indigo-700"
-        : "from-green-500 to-emerald-600";
+        : "from-green-700 to-emerald-700";
     const iconBg =
       type === "gpt"
         ? "from-purple-600 to-indigo-700"
-        : "from-green-500 to-emerald-600";
+        : "from-green-700 to-emerald-700";
 
     const iconColor = type === "gpt" ? "text-purple-200" : "text-green-200";
 
     return (
-      <motion.div
+      <div
         key={`${type}-${item.id}`}
-        custom={index}
-        initial="hidden"
-        animate="visible"
-        variants={digitialServiceVariants}
-        whileHover="hover"
-        className="rounded-xl overflow-hidden relative transform transition-all duration-200"
+        className="rounded-xl overflow-hidden relative transition-transform duration-200 hover:scale-[1.02] hover:shadow-md cursor-pointer"
         onClick={() => navigate(item.path)}
       >
         <div className={`bg-gradient-to-r ${bgGradient} p-4 h-full`}>
@@ -1748,7 +1637,7 @@ const Home: React.FC = () => {
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
     );
   };
 
@@ -1807,6 +1696,10 @@ const Home: React.FC = () => {
             0%, 100% { box-shadow: 0 0 6px 2px rgba(60, 114, 251, 0.4); }
             50% { box-shadow: 0 0 18px 6px rgba(60, 120, 251, 0.15); }
           }
+          @keyframes bannerProgress {
+            from { transform: scaleX(0); }
+            to { transform: scaleX(1); }
+          }
           .animate-pulse-border {
             animation: glowPulse 2s ease-in-out infinite;
           }
@@ -1830,7 +1723,7 @@ const Home: React.FC = () => {
         centered
         width="95%"
         style={{ maxWidth: "950px" }}
-        bodyStyle={{ padding: "20px", overflow: "hidden" }}
+        styles={{ body: { padding: "20px", overflow: "hidden" } }}
       >
         {isFetchingOffers ? (
           <div className="flex justify-center items-center py-12">
@@ -1986,25 +1879,23 @@ const Home: React.FC = () => {
             onMouseLeave={() => setIsHovered(false)}
           >
             <div className="relative overflow-hidden">
-              <AnimatePresence mode="wait">
-                <motion.button
-                  key={headerImages[bannerIndex].id}
-                  type="button"
-                  initial={{ opacity: 0, x: 24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -24 }}
-                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                  onClick={headerImages[bannerIndex].onClick}
-                  className="flex h-[100px] w-full items-center justify-center overflow-hidden min-[390px]:h-[112px]"
-                  aria-label={headerImages[bannerIndex].alt || "Promotion"}
-                >
-                  <img
-                    src={headerImages[bannerIndex].src}
-                    alt={headerImages[bannerIndex].alt || "Promotion"}
-                    className="block h-full w-full object-contain"
-                  />
-                </motion.button>
-              </AnimatePresence>
+              <button
+                key={headerImages[bannerIndex].id}
+                type="button"
+                onClick={headerImages[bannerIndex].onClick}
+                className="flex h-[100px] w-full items-center justify-center overflow-hidden min-[390px]:h-[112px] transition-opacity duration-200"
+                aria-label={headerImages[bannerIndex].alt || "Promotion"}
+              >
+                <img
+                  src={headerImages[bannerIndex].src}
+                  alt={headerImages[bannerIndex].alt || "Promotion"}
+                  width={754}
+                  height={360}
+                  fetchPriority={bannerIndex === 0 ? "high" : "auto"}
+                  decoding={bannerIndex === 0 ? "sync" : "async"}
+                  className="block h-full w-full object-contain"
+                />
+              </button>
             </div>
 
             {/* Progress stays below the artwork so banner text/images are never covered */}
@@ -2021,19 +1912,21 @@ const Home: React.FC = () => {
                       setBannerIndex(index);
                       setBannerStartIndex(index);
                     }}
-                    className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-300 ${
-                      isActive ? "w-9 bg-purple-200" : "w-3 bg-gray-300"
-                    }`}
+                    className="flex items-center justify-center py-2 px-1 min-h-[24px] min-w-[24px]"
                   >
-                    {isActive && !isHovered && (
-                      <motion.span
-                        key={`mobile-progress-${bannerIndex}`}
-                        className="absolute inset-y-0 left-0 rounded-full bg-purple-600"
-                        initial={{ width: "0%" }}
-                        animate={{ width: "100%" }}
-                        transition={{ duration: 3.0, ease: "linear" }}
-                      />
-                    )}
+                    <span
+                      className={`relative block h-1.5 overflow-hidden rounded-full transition-colors duration-300 ${
+                        isActive ? "w-9 bg-purple-200" : "w-3 bg-gray-300"
+                      }`}
+                    >
+                      {isActive && !isHovered && (
+                        <span
+                          key={`mobile-progress-${bannerIndex}`}
+                          className="absolute inset-0 rounded-full bg-purple-600 origin-left"
+                          style={{ animation: "bannerProgress 3s linear forwards" }}
+                        />
+                      )}
+                    </span>
                   </button>
                 );
               })}
@@ -2047,35 +1940,28 @@ const Home: React.FC = () => {
             onMouseLeave={() => setIsHovered(false)}
           >
             <div className="grid grid-cols-3 gap-2 sm:gap-2.5 md:gap-3">
-              <AnimatePresence initial={false} mode="popLayout">
-                {visibleHeaderImages.map(({ image }) => (
-                  <motion.button
-                    layout
-                    key={image.id}
-                    type="button"
-                    onClick={image.onClick}
-                    initial={{ opacity: 0, x: 28, scale: 0.985 }}
-                    animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: -28, scale: 0.985 }}
-                    transition={{
-                      duration: 0.38,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    whileHover={{ y: -2 }}
-                    className="flex h-[78px] w-full items-center justify-center overflow-hidden sm:h-[82px] md:h-[100px] lg:h-[128px] xl:h-[156px]"
-                    aria-label={image.alt || "Promotion"}
-                  >
-                    <img
-                      src={image.src}
-                      alt={image.alt || "Promotion"}
-                      className="block h-full w-full object-contain"
-                    />
-                  </motion.button>
-                ))}
-              </AnimatePresence>
+              {visibleHeaderImages.map(({ image }, visibleIdx) => (
+                <button
+                  key={image.id}
+                  type="button"
+                  onClick={image.onClick}
+                  className="flex h-[78px] w-full items-center justify-center overflow-hidden sm:h-[82px] md:h-[100px] lg:h-[128px] xl:h-[156px] transition-transform duration-200 hover:-translate-y-0.5 cursor-pointer"
+                  aria-label={image.alt || "Promotion"}
+                >
+                  <img
+                    src={image.src}
+                    alt={image.alt || "Promotion"}
+                    width={754}
+                    height={360}
+                    fetchPriority={visibleIdx === 0 ? "high" : "auto"}
+                    decoding={visibleIdx === 0 ? "sync" : "async"}
+                    className="block h-full w-full object-contain"
+                  />
+                </button>
+              ))}
             </div>
 
-            <div className="mt-2.5 flex items-center justify-center gap-1.5">
+            <div className="mt-2 flex items-center justify-center gap-1.5">
               {headerImages.map((banner, index) => {
                 const isActive = bannerStartIndex === index;
 
@@ -2088,21 +1974,23 @@ const Home: React.FC = () => {
                       setBannerStartIndex(index);
                       setBannerIndex(index);
                     }}
-                    className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-300 ${
-                      isActive
-                        ? "w-10 bg-purple-200"
-                        : "w-4 bg-gray-300 hover:bg-gray-400"
-                    }`}
+                    className="flex items-center justify-center py-2 px-1 min-h-[24px] min-w-[24px]"
                   >
-                    {isActive && !isHovered && (
-                      <motion.span
-                        key={`desktop-progress-${bannerStartIndex}`}
-                        className="absolute inset-y-0 left-0 rounded-full bg-purple-600"
-                        initial={{ width: "0%" }}
-                        animate={{ width: "100%" }}
-                        transition={{ duration: 3.5, ease: "linear" }}
-                      />
-                    )}
+                    <span
+                      className={`relative block h-1.5 overflow-hidden rounded-full transition-colors duration-300 ${
+                        isActive
+                          ? "w-10 bg-purple-200"
+                          : "w-4 bg-gray-300 hover:bg-gray-400"
+                      }`}
+                    >
+                      {isActive && !isHovered && (
+                        <span
+                          key={`desktop-progress-${bannerStartIndex}`}
+                          className="absolute inset-0 rounded-full bg-purple-600 origin-left"
+                          style={{ animation: "bannerProgress 3.5s linear forwards" }}
+                        />
+                      )}
+                    </span>
                   </button>
                 );
               })}
@@ -2121,82 +2009,73 @@ const Home: React.FC = () => {
             </h2>
 
             {/* Button - Right Side */}
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="px-4 py-2 bg-purple-600 text-white rounded-full text-sm font-medium flex items-center justify-center hover:bg-purple-700 transition-colors"
+            <button
+              type="button"
+              className="px-4 py-2 bg-purple-600 text-white rounded-full text-sm font-medium flex items-center justify-center hover:bg-purple-700 transition-[background-color,transform] hover:scale-105 active:scale-95"
               onClick={viewAllProducts}
             >
               See All
               <ArrowRight size={16} className="ml-1" />
-            </motion.button>
+            </button>
           </div>
 
           {/* Filter Tabs as Cards */}
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-8 gap-2 sm:gap-3 mb-6">
-            <AnimatePresence>
-              {categories.map((category, index) => (
-                <motion.div
-                  key={category.categoryName}
-                  custom={index}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  whileHover={{
-                    scale: 1.02,
-                    boxShadow: "0 3px 10px rgba(147, 51, 234, 0.1)",
-                  }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`bg-white rounded-lg shadow-sm overflow-hidden relative border border-gray-100 ${
-                    activeCategory === category.categoryName
-                      ? "border-purple-200"
-                      : ["Combo Offer", "Special Deals"].includes(
-                            category.categoryName,
-                          )
-                        ? "border-purple-300 animate-pulse-border"
-                        : ""
-                  } cursor-pointer`}
-                  onClick={() => handleCategoryChange(category.categoryName)}
-                >
-                  <div className="aspect-square mb-2 overflow-hidden rounded-md bg-gray-50 relative">
-                    <motion.img
-                      src={
-                        category.categoryImage ||
-                        "https://via.placeholder.com/120"
-                      }
-                      alt={category.categoryName}
-                      className="w-full h-full object-contain"
-                      whileHover={{ scale: 1.05 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 300,
-                        damping: 10,
-                      }}
-                    />
-                    {activeCategory === category.categoryName && (
-                      <motion.div
-                        className="absolute inset-0 bg-purple-600 bg-opacity-10 flex items-center justify-center"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
+            {categories.length === 0
+              ? Array.from({ length: 8 }).map((_, idx) => (
+                  <div
+                    key={`cat-skeleton-${idx}`}
+                    className="bg-white rounded-lg shadow-sm overflow-hidden border border-gray-100 animate-pulse"
+                  >
+                    <div className="aspect-square mb-2 bg-gray-200 rounded-md" />
+                    <div className="p-2">
+                      <div className="h-4 bg-gray-200 rounded w-3/4 mx-auto" />
+                    </div>
+                  </div>
+                ))
+              : categories.map((category) => (
+                  <div
+                    key={category.categoryName}
+                    className={`bg-white rounded-lg shadow-sm overflow-hidden relative border transition-transform duration-200 hover:scale-[1.02] hover:shadow-sm ${
+                      activeCategory === category.categoryName
+                        ? "border-purple-200"
+                        : ["Combo Offer", "Special Deals"].includes(
+                              category.categoryName,
+                            )
+                          ? "border-purple-300 animate-pulse-border"
+                          : "border-gray-100"
+                    } cursor-pointer`}
+                    onClick={() => handleCategoryChange(category.categoryName)}
+                  >
+                    <div className="aspect-square mb-2 overflow-hidden rounded-md bg-gray-50 relative group">
+                      <img
+                        src={
+                          category.categoryImage ||
+                          "https://via.placeholder.com/120"
+                        }
+                        alt={category.categoryName}
+                        width={120}
+                        height={120}
+                        decoding="async"
+                        className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
+                      />
+                      {activeCategory === category.categoryName && (
+                        <div className="absolute inset-0 bg-purple-600 bg-opacity-10 flex items-center justify-center" />
+                      )}
+                    </div>
+                    <div className="p-2 text-center">
+                      <h3
+                        className={`font-bold text-md transition-colors ${
+                          category.categoryName === "Special Deals"
+                            ? "text-purple-600 hover:text-purple-500"
+                            : "text-purple-700 hover:text-purple-600"
+                        }`}
                       >
-                        {/* <Star className="text-purple-600" size={20} /> */}
-                      </motion.div>
-                    )}
+                        {category.categoryName}
+                      </h3>
+                    </div>
                   </div>
-                  <div className="p-2 text-center">
-                    <h3
-                      className={`font-bold text-md transition-colors ${
-                        category.categoryName === "Special Deals"
-                          ? "text-purple-600 hover:text-purple-500"
-                          : "text-purple-700 hover:text-purple-600"
-                      }`}
-                    >
-                      {category.categoryName}
-                    </h3>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+                ))}
           </div>
 
           {activeCategory === "Rice" && (
@@ -2223,24 +2102,22 @@ const Home: React.FC = () => {
           {/* Product Items (Shown when a category is selected) */}
           {activeCategory && (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
-              <AnimatePresence>
-                {productsLoading ? (
-                  Array.from({ length: 6 }).map((_, index) => (
-                    <ProductSkeleton key={`skeleton-${index}`} index={index} />
-                  ))
-                ) : displayProducts.length > 0 ? (
-                  displayProducts.map((product, index) =>
-                    renderProductItem(product, index),
-                  )
-                ) : (
-                  <div className="col-span-full py-8 text-center">
-                    <p className="text-gray-500">
-                      No products found for this category. Please try another
-                      category or check back later.
-                    </p>
-                  </div>
-                )}
-              </AnimatePresence>
+              {productsLoading ? (
+                Array.from({ length: 12 }).map((_, index) => (
+                  <ProductSkeleton key={`skeleton-${index}`} />
+                ))
+              ) : displayProducts.length > 0 ? (
+                displayProducts.map((product, index) =>
+                  renderProductItem(product, index),
+                )
+              ) : (
+                <div className="col-span-full py-8 text-center">
+                  <p className="text-gray-500">
+                    No products found for this category. Please try another
+                    category or check back later.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -2249,24 +2126,22 @@ const Home: React.FC = () => {
             !productsLoading &&
             products.length > displayProducts.length && (
               <div className="mt-8 text-center flex justify-center space-x-4">
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                <button
+                  type="button"
                   onClick={loadMoreProducts}
-                  className="bg-purple-100 text-purple-700 px-6 py-2 rounded-lg font-medium inline-flex items-center"
+                  className="bg-purple-100 text-purple-700 px-6 py-2 rounded-lg font-medium inline-flex items-center transition-transform hover:scale-105 active:scale-95"
                 >
                   Load More
                   <TrendingUp size={16} className="ml-2" />
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-full text-sm font-medium flex items-center hover:bg-purple-700 transition-colors"
+                </button>
+                <button
+                  type="button"
+                  className="px-4 py-2 bg-purple-600 text-white rounded-full text-sm font-medium flex items-center hover:bg-purple-700 transition-[background-color,transform] hover:scale-105 active:scale-95"
                   onClick={viewAllProducts}
                 >
                   See All
                   <ArrowRight size={16} className="ml-1" />
-                </motion.button>
+                </button>
               </div>
             )}
         </section>
@@ -2278,15 +2153,14 @@ const Home: React.FC = () => {
               <Settings className="text-purple-600 mr-2" size={20} />
               Our Services
             </h2>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="px-4 py-2 bg-purple-600 text-white rounded-full text-sm font-medium flex items-center hover:bg-purple-700 transition-colors"
+            <button
+              type="button"
+              className="px-4 py-2 bg-purple-600 text-white rounded-full text-sm font-medium flex items-center hover:bg-purple-700 transition-[background-color,transform] hover:scale-105 active:scale-95"
               onClick={viewAllServices}
             >
               See All
               <ArrowRight size={16} className="ml-1" />
-            </motion.button>
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -2302,29 +2176,29 @@ const Home: React.FC = () => {
                     </div>
                   </div>
                 ))
-              : services.map((service, index) => (
-                  <motion.div
+              : services.map((service) => (
+                  <div
                     key={service.id}
-                    custom={index}
-                    initial="hidden"
-                    animate="visible"
-                    variants={serviceCardVariants}
-                    className="overflow-hidden cursor-pointer"
+                    className="overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-[1.02] hover:shadow-md rounded-xl"
                     onClick={() => navigate(service.path)}
                   >
                     <div className="aspect-video overflow-hidden">
                       <img
                         src={resolveAskoxyUrl(service.image)}
                         alt={service.title}
+                        width={320}
+                        height={180}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-contain"
                       />
                     </div>
                     <div className="p-4 text-center">
-                      <h3 className="text-green-600 font-bold text-lg">
+                      <h3 className="text-green-700 font-bold text-lg">
                         {service.title}
                       </h3>
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
           </div>
         </section>
@@ -2388,7 +2262,7 @@ const Home: React.FC = () => {
               </h2>
               <button
                 onClick={() => navigate("/main/crypto")}
-                className="px-4 py-2 text-green-600 font-medium flex items-center text-sm"
+                className="px-4 py-2 text-green-700 font-medium flex items-center text-sm"
                 aria-label="Explore Cryptocurrency"
               >
                 Explore <ArrowRight size={16} className="ml-2" />
@@ -2429,16 +2303,20 @@ const Home: React.FC = () => {
 
       {/* Promotional Offers Modal */}
       <Modal
-        visible={showOffersModal}
+        open={showOffersModal}
         onCancel={() => setShowOffersModal(false)}
         footer={null}
         width={1000}
         centered
-        bodyStyle={{ padding: 0 }}
+        styles={{ body: { padding: 0 } }}
         className="promotional-offers-modal"
       >
         <div className="p-0">
-          <RiceOfferFAQs />
+          {showOffersModal && (
+            <Suspense fallback={null}>
+              <RiceOfferFAQs />
+            </Suspense>
+          )}
         </div>
       </Modal>
 
@@ -2496,6 +2374,7 @@ const Home: React.FC = () => {
                 {hasAddedComboAddOn && (
                   <div className="absolute top-2 right-2 bg-purple-600 text-white rounded-full p-1 z-10">
                     <svg
+                      aria-hidden="true"
                       className="w-2.5 h-2.5"
                       fill="currentColor"
                       viewBox="0 0 20 20"
@@ -2536,6 +2415,7 @@ const Home: React.FC = () => {
                       style={{ display: addonItem.itemImage ? "none" : "flex" }}
                     >
                       <svg
+                        aria-hidden="true"
                         className="w-10 h-10"
                         fill="currentColor"
                         viewBox="0 0 20 20"
@@ -2580,13 +2460,12 @@ const Home: React.FC = () => {
                   </div>
 
                   {/* Add Button */}
-                  <motion.button
-                    whileHover={{ scale: hasAddedComboAddOn ? 1 : 1.02 }}
-                    whileTap={{ scale: hasAddedComboAddOn ? 1 : 0.98 }}
+                  <button
+                    type="button"
                     className={`w-full py-2 rounded-md font-medium text-xs transition-all duration-200 ${
                       hasAddedComboAddOn
-                        ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                        : "bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white shadow-md hover:shadow-lg"
+                        ? "bg-gray-300 text-gray-600 cursor-not-allowed"
+                        : "bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
                     }`}
                     onClick={() => {
                       if (!hasAddedComboAddOn) {
@@ -2632,6 +2511,7 @@ const Home: React.FC = () => {
                     {hasAddedComboAddOn ? (
                       <span className="flex items-center justify-center gap-1.5">
                         <svg
+                          aria-hidden="true"
                           className="w-3 h-3"
                           fill="currentColor"
                           viewBox="0 0 20 20"
@@ -2647,7 +2527,7 @@ const Home: React.FC = () => {
                     ) : (
                       "Add Add-on"
                     )}
-                  </motion.button>
+                  </button>
                 </div>
               </div>
             );
@@ -2705,7 +2585,7 @@ const Home: React.FC = () => {
                 </span>
                 <span className="text-yellow-500 font-extrabold ml-1">*</span>
               </div>
-              <div className="italic text-xs text-gray-400 mt-1">
+              <div className="italic text-xs text-gray-600 mt-1">
                 (*No guarantee on future value)
               </div>
             </div>
@@ -2729,7 +2609,7 @@ const Home: React.FC = () => {
                 </span>
                 <span className="text-yellow-500 font-extrabold ml-1">*</span>
               </div>
-              <div className="italic text-xs text-gray-400 mt-1">
+              <div className="italic text-xs text-gray-600 mt-1">
                 (*No guarantee on future value)
               </div>
             </div>
@@ -2743,6 +2623,7 @@ const Home: React.FC = () => {
           <ul className="list-none space-y-2 pl-0">
             <li className="flex items-center gap-2">
               <svg
+                aria-hidden="true"
                 className="w-4 h-4 text-purple-500"
                 fill="none"
                 stroke="currentColor"
@@ -2756,6 +2637,7 @@ const Home: React.FC = () => {
             </li>
             <li className="flex items-center gap-2">
               <svg
+                aria-hidden="true"
                 className="w-4 h-4 text-purple-500"
                 fill="none"
                 stroke="currentColor"
@@ -2769,6 +2651,7 @@ const Home: React.FC = () => {
             </li>
             <li className="flex items-center gap-2">
               <svg
+                aria-hidden="true"
                 className="w-4 h-4 text-purple-500"
                 fill="none"
                 stroke="currentColor"

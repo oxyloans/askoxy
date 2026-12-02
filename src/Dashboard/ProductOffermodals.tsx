@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import axios from "axios";
 import { message, Modal, Radio, Button, Tag, Space, Divider } from "antd";
-import { motion } from "framer-motion";
 import { ShoppingBag, Gift, Ticket, Info, CheckCircle } from "lucide-react";
 import BASE_URL from "../Config";
 import customerApi from "../utils/axiosInstances";
@@ -145,21 +144,13 @@ const ProductOfferModals = ({
             </p>
             <div className="flex items-center justify-center mb-2">
               <div className="flex items-center bg-white rounded-lg p-2 shadow-sm">
-                <motion.div
-                  initial={{ x: 0 }}
-                  animate={{ x: [0, 10, 0] }}
-                  transition={{ repeat: Infinity, duration: 1.5 }}
-                >
+                <div className="animate-bounce">
                   <ShoppingBag size={24} className="text-purple-600 mr-2" />
-                </motion.div>
+                </div>
                 <span className="font-bold text-purple-800 mx-2">+</span>
-                <motion.div
-                  initial={{ scale: 1 }}
-                  animate={{ scale: [1, 1.1, 1] }}
-                  transition={{ repeat: Infinity, duration: 1.5 }}
-                >
+                <div className="animate-pulse">
                   <Gift size={24} className="text-purple-600" />
-                </motion.div>
+                </div>
               </div>
             </div>
           </div>

@@ -252,7 +252,7 @@ export const SilverOfferTooltip: React.FC<SilverOfferTooltipProps> = ({
     >
       <button
         type="button"
-        className={`inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 shadow-2xs hover:shadow-xs transition-all transform hover:scale-105 active:scale-95 cursor-pointer whitespace-nowrap shrink-0 ${className}`}
+        className={`inline-flex items-center justify-center gap-1 px-2 py-0.5 min-h-[24px] rounded-full text-[10px] sm:text-[11px] font-bold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 shadow-2xs hover:shadow-xs transition-transform hover:scale-105 active:scale-95 cursor-pointer whitespace-nowrap shrink-0 ${className}`}
         onClick={(e) => {
           e.stopPropagation();
           e.preventDefault();

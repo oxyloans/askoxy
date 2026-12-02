@@ -404,7 +404,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       {/* Header */}
       <div className="hidden md:flex items-center justify-between p-4 border-b border-gray-100 min-h-[60px] flex-shrink-0">
         <div
-          className={`flex items-center transition-all duration-300 ${isExpanded ? "opacity-100" : "opacity-0 w-0 overflow-hidden"
+          className={`flex items-center transition-opacity duration-200 ${isExpanded ? "opacity-100" : "opacity-0 w-0 overflow-hidden"
             }`}
         />
         <button
@@ -430,7 +430,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 key={group.to}
                 to={group.to}
                 onClick={() => onItemClick?.()}
-                className={`group relative flex items-center rounded-lg transition-all duration-200 min-h-[44px]
+                className={`group relative flex items-center rounded-lg transition-colors duration-200 min-h-[44px]
                   ${isExpanded || isMobile ? "px-3" : "px-0 justify-center"}
                   ${active
                     ? "bg-purple-50 text-purple-700 font-medium"
@@ -441,14 +441,14 @@ const Sidebar: React.FC<SidebarProps> = ({
                   <div className="absolute left-0 top-2 bottom-2 w-1 bg-purple-600 rounded-r-full" />
                 )}
                 <div
-                  className={`flex items-center justify-center flex-shrink-0 transition-all duration-200 ${isExpanded || isMobile ? "mr-3" : "mx-auto"
+                  className={`flex items-center justify-center flex-shrink-0 transition-colors duration-200 ${isExpanded || isMobile ? "mr-3" : "mx-auto"
                     } ${active ? "text-purple-600" : "group-hover:text-purple-600"
                     }`}
                 >
                   {group.icon}
                 </div>
                 <span
-                  className={`font-medium text-sm transition-all duration-300 whitespace-nowrap ${isExpanded || showLabels
+                  className={`font-medium text-sm transition-opacity duration-200 whitespace-nowrap ${isExpanded || showLabels
                     ? "opacity-100 translate-x-0"
                     : "opacity-0 -translate-x-2 absolute"
                     } ${active ? "text-purple-700" : "group-hover:text-purple-600"
@@ -459,7 +459,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
                 {/* tooltip when collapsed */}
                 {!showLabels && isCollapsed && !isHovering && (
-                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 pointer-events-none whitespace-nowrap">
+                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity duration-200 z-50 pointer-events-none whitespace-nowrap">
                     {group.label}
                     <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-gray-900" />
                   </div>
@@ -476,7 +476,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             <div key={group.key} className="space-y-1">
               <button
                 onClick={() => toggleDropdown(group.key)}
-                className={`w-full group relative flex items-center rounded-lg transition-all duration-200 min-h-[44px]
+                className={`w-full group relative flex items-center rounded-lg transition-colors duration-200 min-h-[44px]
                   ${isExpanded || isMobile ? "px-3" : "px-0 justify-center"}
                   ${hasActiveChild
                     ? "bg-purple-50 text-purple-700 font-medium"
@@ -487,7 +487,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                   <div className="absolute left-0 top-2 bottom-2 w-1 bg-purple-600 rounded-r-full" />
                 )}
                 <div
-                  className={`flex items-center justify-center flex-shrink-0 transition-all duration-200 ${isExpanded || isMobile ? "mr-3" : "mx-auto"
+                  className={`flex items-center justify-center flex-shrink-0 transition-colors duration-200 ${isExpanded || isMobile ? "mr-3" : "mx-auto"
                     } ${hasActiveChild
                       ? "text-purple-600"
                       : "group-hover:text-purple-600"
@@ -497,7 +497,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 </div>
 
                 <span
-                  className={`flex-1 text-left font-medium text-sm transition-all ${isExpanded || showLabels
+                  className={`flex-1 text-left font-medium text-sm transition-opacity duration-200 ${isExpanded || showLabels
                     ? "opacity-100"
                     : "opacity-0 absolute -translate-x-2"
                     }`}
@@ -518,7 +518,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
                 {/* tooltip when collapsed */}
                 {!showLabels && isCollapsed && !isHovering && (
-                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 pointer-events-none whitespace-nowrap">
+                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity duration-200 z-50 pointer-events-none whitespace-nowrap">
                     {group.label}
                     <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-gray-900" />
                   </div>
@@ -527,7 +527,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
               {/* Dropdown content */}
               <div
-                className={`overflow-hidden transition-all duration-300 ${isExpanded && openDropdowns.has(group.key)
+                className={`overflow-hidden transition-[max-height,opacity] duration-300 ${isExpanded && openDropdowns.has(group.key)
                   ? "max-h-96 opacity-100"
                   : "max-h-0 opacity-0"
                   }`}
@@ -565,12 +565,12 @@ const Sidebar: React.FC<SidebarProps> = ({
               onItemClick?.();
               handleSignout();
             }}
-            className="group w-full flex items-center rounded-lg transition-all duration-200 min-h-[44px] text-red-600 hover:bg-red-50 px-3 mt-4 border-t border-gray-100 pt-3"
+            className="group w-full flex items-center rounded-lg transition-colors duration-200 min-h-[44px] text-red-600 hover:bg-red-50 px-3 mt-4 border-t border-gray-100 pt-3"
           >
-            <div className="flex items-center justify-center flex-shrink-0 transition-all duration-200 mr-3">
+            <div className="flex items-center justify-center flex-shrink-0 transition-colors duration-200 mr-3">
               <IoLogOut size={18} />
             </div>
-            <span className="font-medium text-sm transition-all duration-300 whitespace-nowrap">
+            <span className="font-medium text-sm transition-opacity duration-200 whitespace-nowrap">
               Sign Out
             </span>
           </button>
@@ -581,18 +581,18 @@ const Sidebar: React.FC<SidebarProps> = ({
         <div className="p-3 border-t border-gray-100 flex-shrink-0">
           <button
             onClick={handleSignout}
-            className={`group w-full flex items-center rounded-lg transition-all duration-200 min-h-[44px] text-red-600 hover:bg-red-50 ${isExpanded ? "px-3" : "px-0 justify-center"
+            className={`group w-full flex items-center rounded-lg transition-colors duration-200 min-h-[44px] text-red-600 hover:bg-red-50 ${isExpanded ? "px-3" : "px-0 justify-center"
               }`}
           >
             <div
-              className={`flex items-center justify-center flex-shrink-0 transition-all duration-200 ${isExpanded ? "mr-3" : "mx-auto"
+              className={`flex items-center justify-center flex-shrink-0 transition-colors duration-200 ${isExpanded ? "mr-3" : "mx-auto"
                 }`}
             >
               <IoLogOut size={18} />
             </div>
 
             <span
-              className={`font-medium text-sm transition-all duration-300 whitespace-nowrap ${isExpanded || showLabels
+              className={`font-medium text-sm transition-opacity duration-200 whitespace-nowrap ${isExpanded || showLabels
                 ? "opacity-100"
                 : "opacity-0 -translate-x-2 absolute"
                 }`}
@@ -601,7 +601,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             </span>
 
             {!showLabels && isCollapsed && !isHovering && (
-              <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 pointer-events-none whitespace-nowrap">
+              <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity duration-200 z-50 pointer-events-none whitespace-nowrap">
                 Sign Out
                 <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-gray-900" />
               </div>

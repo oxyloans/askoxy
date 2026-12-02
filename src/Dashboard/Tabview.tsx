@@ -1,5 +1,3 @@
-import { Dashboard } from "@mui/icons-material";
-import axios from "axios";
 import {
   Users,
   Check,
@@ -570,6 +568,7 @@ const TransferModal: React.FC<TransferModalProps> = ({
               {loading ? (
                 <>
                   <svg
+                    aria-hidden="true"
                     className="animate-spin h-4 w-4 text-white"
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
@@ -603,19 +602,23 @@ const TransferModal: React.FC<TransferModalProps> = ({
 };
 
 const Tabview = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [multichainId, setMultichainId] = useState("");
   const [bmvCoin, setBmvCoin] = useState(0);
   const [isCopied, setIsCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("services");
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== "undefined" ? window.innerWidth < 1024 : false,
+  );
+  const [isVisible, setIsVisible] = useState(
+    () => location.pathname.split("/")[2] === "dashboard",
+  );
   const [showBmvModal, setShowBmvModal] = useState(false);
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [userMobileNumber, setUserMobileNumber] = useState("");
-
-  const location = useLocation();
-  const navigate = useNavigate();
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 1024);
@@ -761,7 +764,9 @@ const Tabview = () => {
                 <img
                   src={BMVICON}
                   alt="BMV Coin"
-                  className="h-6 sm:h-8 mr-2 hover:opacity-80 transition-opacity"
+                  width={32}
+                  height={32}
+                  className="h-6 sm:h-8 w-6 sm:w-8 mr-2 hover:opacity-80 transition-opacity object-contain"
                 />
                 <span className="text-sm sm:text-base font-bold text-purple-600">
                   {bmvCoin}
