@@ -9,10 +9,17 @@ interface GoldRateBreakdown {
   totalAmount: number;
   itemPrice: number;
   gstPercentage: number;
+  categoryType?: string;
+  weight?: number;
   itemAmount?: number;
   makingAmount?: number;
   makingCharges?: number;
   discountAmount?: number;
+}
+
+interface SilverMakingCharge {
+  grams: number;
+  makingAmount: number;
 }
 
 interface SilverOfferTooltipProps {
@@ -28,6 +35,7 @@ interface SilverOfferTooltipProps {
 
 // In-memory cache to prevent multiple duplicate network calls
 const ratesCache = new Map<string, GoldRateBreakdown>();
+let silverMakingRulesCache: SilverMakingCharge[] | null = null;
 
 export const isSilverProduct = (item: any): boolean => {
   if (!item) return false;
@@ -54,25 +62,44 @@ export const SilverOfferTooltip: React.FC<SilverOfferTooltipProps> = ({
   const [breakdown, setBreakdown] = useState<GoldRateBreakdown | null>(
     ratesCache.get(itemId) || null,
   );
+  const [silverMakingRules, setSilverMakingRules] = useState<SilverMakingCharge[]>(
+    silverMakingRulesCache || [],
+  );
   const [loading, setLoading] = useState(false);
 
   const fetchBreakdown = async () => {
-    if (ratesCache.has(itemId)) {
-      setBreakdown(ratesCache.get(itemId)!);
-      return;
-    }
-
     setLoading(true);
     try {
-      const response = await axios.get(
-        `${BASE_URL}/product-service/getAllGoldAndSilverRates?itemId=${itemId}`,
-      );
-      if (response.data) {
-        ratesCache.set(itemId, response.data);
-        setBreakdown(response.data);
+      let rateBreakdown = ratesCache.get(itemId);
+      if (!rateBreakdown) {
+        const response = await axios.get(
+          `${BASE_URL}/product-service/getAllGoldAndSilverRates?itemId=${itemId}`,
+        );
+        if (response.data) {
+          rateBreakdown = response.data;
+          ratesCache.set(itemId, response.data);
+        }
+      }
+
+      if (rateBreakdown) {
+        setBreakdown(rateBreakdown);
+        if (rateBreakdown.categoryType?.toUpperCase() === "SILVER") {
+          if (silverMakingRulesCache === null) {
+            const response = await axios.get(
+              `${BASE_URL}/order-service/getSilverMakingCharges`,
+            );
+            const list = Array.isArray(response.data)
+              ? response.data
+              : Array.isArray(response.data?.data)
+                ? response.data.data
+                : [];
+            silverMakingRulesCache = list;
+          }
+          setSilverMakingRules(silverMakingRulesCache ?? []);
+        }
       }
     } catch (error) {
-      console.error("Error fetching silver price breakdown:", error);
+      console.error("Error fetching silver price or making charges:", error);
     } finally {
       setLoading(false);
     }
@@ -80,7 +107,13 @@ export const SilverOfferTooltip: React.FC<SilverOfferTooltipProps> = ({
 
   const handleOpenChange = (newOpen: boolean) => {
     setOpen(newOpen);
-    if (newOpen && !breakdown && !loading) {
+    if (
+      newOpen &&
+      (!breakdown ||
+        (breakdown.categoryType?.toUpperCase() === "SILVER" &&
+          silverMakingRulesCache === null)) &&
+      !loading
+    ) {
       fetchBreakdown();
     }
   };
@@ -99,18 +132,25 @@ export const SilverOfferTooltip: React.FC<SilverOfferTooltipProps> = ({
       ? breakdown.discountAmount
       : (breakdown?.gstAmount ?? 0);
   const silverGrandTotal = silverTotalAmount - silverDiscount;
+  const breakdownWeight = Number(breakdown?.weight);
+  const matchingMakingCharge =
+    breakdown?.categoryType?.toUpperCase() === "SILVER" &&
+    Number.isFinite(breakdownWeight)
+      ? silverMakingRules
+          .filter((rule) => Number(rule.grams) === breakdownWeight)
+          .pop()?.makingAmount
+      : undefined;
+  const makingChargeAmount = Number(matchingMakingCharge) || 0;
 
   const rate =
     silverItemPrice && weightNum && weightNum > 0
       ? (silverItemPrice / weightNum).toFixed(2)
       : null;
 
-  const grandTotal =
-    silverGrandTotal > 0
-      ? silverGrandTotal.toFixed(2)
-      : itemPrice
-        ? itemPrice.toFixed(2)
-        : "0.00";
+  const finalPayableAmount =
+    (silverGrandTotal > 0 ? silverGrandTotal : itemPrice || 0) +
+    makingChargeAmount;
+  const grandTotal = finalPayableAmount.toFixed(2);
 
   const popoverContent = (
     <div
@@ -162,10 +202,11 @@ export const SilverOfferTooltip: React.FC<SilverOfferTooltipProps> = ({
               </span>
             </div>
 
-            {/* Making Charges (₹0) */}
             <div className="flex justify-between items-center text-slate-600">
               <span>Making Charges</span>
-              <span className="font-semibold text-emerald-700">₹0</span>
+              <span className="font-semibold text-emerald-700">
+                ₹{makingChargeAmount.toFixed(2)}
+              </span>
             </div>
 
             {/* GST */}
@@ -187,13 +228,13 @@ export const SilverOfferTooltip: React.FC<SilverOfferTooltipProps> = ({
             </div>
           </div>
 
-          {/* GST & Making Charges on Us */}
+          {/* GST Waiver on Silver Purchases*/}
           <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-2 flex justify-between items-center">
             <div className="flex items-center gap-1.5">
               <Tag className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <div>
                 <div className="font-bold text-[11px] text-emerald-900">
-                  GST & Making Charges on Us 🎉
+                  GST Waiver on Silver Purchases🎉
                 </div>
                 <div className="text-[9px] text-emerald-700 font-semibold">
                   100% paid by Askoxy.ai
@@ -227,7 +268,7 @@ export const SilverOfferTooltip: React.FC<SilverOfferTooltipProps> = ({
 
       {/* Footer tagline */}
       <div className="bg-slate-50 px-2 py-1 text-center text-[9px] text-purple-800 border-t border-purple-100 font-medium">
-        ✨ Zero Making Charges & 100% GST paid by Askoxy.ai
+        Enjoy a GST Waiver on Silver Purchases with ASKOXY.AI!
       </div>
     </div>
   );
@@ -259,7 +300,12 @@ export const SilverOfferTooltip: React.FC<SilverOfferTooltipProps> = ({
           handleOpenChange(!open);
         }}
         onMouseEnter={() => {
-          if (!breakdown && !loading) {
+          if (
+            (!breakdown ||
+              (breakdown.categoryType?.toUpperCase() === "SILVER" &&
+                silverMakingRulesCache === null)) &&
+            !loading
+          ) {
             fetchBreakdown();
           }
         }}

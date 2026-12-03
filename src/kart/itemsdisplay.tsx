@@ -101,10 +101,17 @@ interface GoldRateBreakdown {
   totalAmount: number;
   itemPrice: number;
   gstPercentage: number;
+  categoryType?: string;
+  weight?: number;
   itemAmount: number;
   makingAmount: number;
   makingCharges: number;
   discountAmount?: number;
+}
+
+interface SilverMakingCharge {
+  grams: number;
+  makingAmount: number;
 }
 
 const ItemDisplayPage = () => {
@@ -179,6 +186,9 @@ const ItemDisplayPage = () => {
   );
   const [goldRateBreakdown, setGoldRateBreakdown] =
     useState<GoldRateBreakdown | null>(null);
+  const [silverMakingRules, setSilverMakingRules] = useState<
+    SilverMakingCharge[]
+  >([]);
   const [goldRateLoading, setGoldRateLoading] = useState(false);
   const [showGoldBreakdown, setShowGoldBreakdown] = useState(false);
   const [showSilverOfferModal, setShowSilverOfferModal] = useState(false);
@@ -200,6 +210,40 @@ const ItemDisplayPage = () => {
     return isNaN(parsed) ? null : parsed;
   };
 
+  const fetchSilverMakingRules = async (rateData: GoldRateBreakdown) => {
+    if (rateData.categoryType?.toUpperCase() !== "SILVER") {
+      setSilverMakingRules([]);
+      return;
+    }
+
+    try {
+      const response = await axios.get(
+        `${BASE_URL}/order-service/getSilverMakingCharges`,
+      );
+      const list = Array.isArray(response.data)
+        ? response.data
+        : Array.isArray(response.data?.data)
+          ? response.data.data
+          : [];
+      setSilverMakingRules(list);
+    } catch (error) {
+      console.error("Error fetching silver making charges:", error);
+      setSilverMakingRules([]);
+    }
+  };
+
+  const getSilverMakingCharge = (
+    rateData: GoldRateBreakdown | null = goldRateBreakdown,
+  ) => {
+    if (rateData?.categoryType?.toUpperCase() !== "SILVER") return 0;
+    const weight = Number(rateData.weight);
+    if (!Number.isFinite(weight)) return 0;
+    const matchingRule = silverMakingRules
+      .filter((rule) => Number(rule.grams) === weight)
+      .pop();
+    return Number(matchingRule?.makingAmount) || 0;
+  };
+
   const fetchGoldRateBreakdown = async (id: string) => {
     setGoldRateLoading(true);
     try {
@@ -207,6 +251,7 @@ const ItemDisplayPage = () => {
         `${BASE_URL}/product-service/getAllGoldAndSilverRates?itemId=${id}`,
       );
       setGoldRateBreakdown(response.data);
+      await fetchSilverMakingRules(response.data);
     } catch (error) {
       console.error("Error fetching gold rate breakdown:", error);
       setGoldRateBreakdown(null);
@@ -418,6 +463,7 @@ const ItemDisplayPage = () => {
   const loadAllPageData = async (id: string) => {
     setPageLoading(true);
     setGoldRateLoading(true);
+    setSilverMakingRules([]);
     try {
       const groupItemsPromise = customerApi.get(
         `${BASE_URL}/product-service/showGroupItemsForCustomrs`,
@@ -535,12 +581,14 @@ const ItemDisplayPage = () => {
             `${BASE_URL}/product-service/getAllGoldAndSilverRates?itemId=${id}`,
           );
           setGoldRateBreakdown(ratesResponse.data);
+          await fetchSilverMakingRules(ratesResponse.data);
         } catch (ratesErr) {
           console.error("Error fetching gold/silver rates:", ratesErr);
           setGoldRateBreakdown(null);
         }
       } else {
         setGoldRateBreakdown(null);
+        setSilverMakingRules([]);
         setShowGoldBreakdown(false);
       }
 
@@ -1887,6 +1935,7 @@ const ItemDisplayPage = () => {
                   const silverGrandTotal = isSilverItem
                     ? silverTotalAmount - silverDiscount
                     : 0;
+                  const silverMakingChargeAmount = getSilverMakingCharge();
 
                   /*
                    * ==========================================
@@ -1927,7 +1976,7 @@ const ItemDisplayPage = () => {
                    */
                   const grandTotal = (
                     isSilverItem
-                      ? silverGrandTotal
+                      ? silverGrandTotal + silverMakingChargeAmount
                       : (goldRateBreakdown?.totalAmount ?? 0)
                   ).toFixed(2);
 
@@ -2099,6 +2148,15 @@ const ItemDisplayPage = () => {
                                   <td>-</td>
 
                                   <td>-₹{silverDiscount.toFixed(2)}</td>
+                                </tr>
+                              )}
+
+                              {isSilverItem && silverMakingChargeAmount > 0 && (
+                                <tr>
+                                  <td>Making Charges</td>
+                                  <td>-</td>
+                                  <td>-</td>
+                                  <td>₹{silverMakingChargeAmount.toFixed(2)}</td>
                                 </tr>
                               )}
                             </tbody>
@@ -2801,7 +2859,9 @@ const ItemDisplayPage = () => {
               : silverGstCalc;
           const silverTotalCalc =
             goldRateBreakdown?.totalAmount || silverBasePrice + silverGstCalc;
-          const finalPayable = silverTotalCalc - silverGstDiscount;
+          const silverMakingChargeAmount = getSilverMakingCharge();
+          const finalPayable =
+            silverTotalCalc - silverGstDiscount + silverMakingChargeAmount;
 
           return (
             <motion.div
@@ -2909,7 +2969,7 @@ const ItemDisplayPage = () => {
                   transition={{ delay: 0.15 }}
                   className="text-2xl font-black bg-gradient-to-r from-purple-700 via-fuchsia-600 to-indigo-600 bg-clip-text text-transparent mb-2 tracking-tight"
                 >
-                  GST & Making Charges on Us 🎉
+                  GST Waiver on Silver Purchases🎉
                 </motion.h2>
 
                 {/* Sub-headline Statement Card (Emerald Green Theme) */}
@@ -2923,7 +2983,7 @@ const ItemDisplayPage = () => {
                     ✨ Exclusive for <span className="text-emerald-700 underline decoration-emerald-400 decoration-2">Silver Purchases</span>
                   </p>
                   <p className="text-xs font-semibold text-emerald-800/90 mt-0.5">
-                    Zero Making Charges + 100% GST Covered by Askoxy.ai!
+                    Enjoy a GST Waiver on Silver Purchases with ASKOXY.AI!
                   </p>
                 </motion.div>
 
@@ -2946,10 +3006,14 @@ const ItemDisplayPage = () => {
                       ₹{silverGstCalc.toFixed(2)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span className="font-medium">Making Charges</span>
-                    <span className="font-bold text-emerald-700">₹0</span>
-                  </div>
+                  {silverMakingChargeAmount > 0 && (
+                    <div className="flex items-center justify-between text-slate-700">
+                      <span className="font-medium">Making Charges</span>
+                      <span className="font-bold text-emerald-700">
+                        ₹{silverMakingChargeAmount.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between text-slate-700 pt-2 border-t border-slate-100">
                     <div className="flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
@@ -2964,7 +3028,7 @@ const ItemDisplayPage = () => {
                   <div className="mt-1 flex items-center justify-between text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl px-2.5 py-1.5 font-medium">
                     <span>Your Final Payable</span>
                     <span className="font-bold text-emerald-700">
-                      ₹{finalPayable.toFixed(2)} (Zero Extra Tax)
+                      ₹{finalPayable.toFixed(2)}
                     </span>
                   </div>
                 </motion.div>
