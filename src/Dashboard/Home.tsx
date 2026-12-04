@@ -1250,7 +1250,7 @@ const Home: React.FC = () => {
               <span className="text-xs text-gray-500 font-medium truncate">
                 {item.weight} {item.units === "pcs" ? "Pc" : item.units === "gms" && item.weight === "1" ? "Gm" : item.weight === "1" && item.units === "kg" ? "Kg" : item.units || "gms"}
               </span>
-              {isSilverProduct(item) && item.itemId && (
+              {/* {isSilverProduct(item) && item.itemId && (
                 <SilverOfferTooltip
                   itemId={item.itemId}
                   weight={item.weight}
@@ -1260,7 +1260,7 @@ const Home: React.FC = () => {
                   categoryType={item.categoryType}
                   categoryName={item.categoryName}
                 />
-              )}
+              )} */}
             </div>
 
             {item.bmvCoins !== undefined && item.bmvCoins > 0 && (

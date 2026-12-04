@@ -985,7 +985,7 @@ const SearchMain: React.FC = () => {
                                       ) : (
                                         <span />
                                       )}
-                                      {isSilverProduct(product) && product.itemId && (
+                                      {/* {isSilverProduct(product) && product.itemId && (
                                         <SilverOfferTooltip
                                           itemId={product.itemId}
                                           weight={product.weight}
@@ -995,7 +995,7 @@ const SearchMain: React.FC = () => {
                                           categoryType={product.categoryType}
                                           categoryName={product.categoryName}
                                         />
-                                      )}
+                                      )} */}
                                     </div>
 
                                     {showCoins && (

@@ -297,12 +297,7 @@ const CartPage: React.FC = () => {
 
   const [silverDiscount, setSilverDiscount] = useState<number>(0);
   const [silverGst, setSilverGst] = useState<number>(0);
-  const [silverItemRates, setSilverItemRates] = useState<
-    Array<{ itemId: string; categoryType?: string; weight?: number }>
-  >([]);
-  const [silverMakingRules, setSilverMakingRules] = useState<
-    Array<{ id?: string; grams: number; makingAmount: number }>
-  >([]);
+  const [silverMakingChargesFromApi, setSilverMakingChargesFromApi] = useState<number>(0);
   const [showSilverGstModal, setShowSilverGstModal] = useState<boolean>(false);
   const [silverGstModalShown, setSilverGstModalShown] = useState<boolean>(false);
 
@@ -349,59 +344,6 @@ const CartPage: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
-    const fetchSilverMakingCharges = async () => {
-      if (!hasSilverCategoryItem) {
-        if (isMounted) {
-          setSilverMakingRules([]);
-        }
-        return;
-      }
-
-      const isHttps =
-        typeof window !== "undefined" && window.location.protocol === "https:";
-      const urlsToTry = isHttps
-        ? [`${BASE_URL}/order-service/getSilverMakingCharges`]
-        : [
-            `${BASE_URL}/order-service/getSilverMakingCharges`,
-            `${BASE_URL}/order-service/getSilverMakingCharges`,
-          ];
-
-      for (const url of urlsToTry) {
-        try {
-          const res = await axios.get(url, { timeout: 8000 });
-          const list = Array.isArray(res.data)
-            ? res.data
-            : Array.isArray(res.data?.data)
-              ? res.data.data
-              : [];
-          if (list.length > 0 || url === urlsToTry[urlsToTry.length - 1]) {
-            if (isMounted) {
-              setSilverMakingRules(list);
-            }
-            return;
-          }
-        } catch (err) {
-          console.warn(
-            `Error fetching silver making charges from ${url}:`,
-            err,
-          );
-        }
-      }
-
-      if (isMounted) {
-        setSilverMakingRules([]);
-      }
-    };
-
-    fetchSilverMakingCharges();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [hasSilverCategoryItem]);
-
-  useEffect(() => {
-    let isMounted = true;
     const fetchSilverRates = async () => {
       const silverItems = cartData.filter(
         (item) => isSilverItem(item) && item.status !== "FREE",
@@ -411,7 +353,7 @@ const CartPage: React.FC = () => {
         if (isMounted) {
           setSilverDiscount(0);
           setSilverGst(0);
-          setSilverItemRates([]);
+          setSilverMakingChargesFromApi(0);
         }
         return;
       }
@@ -428,44 +370,29 @@ const CartPage: React.FC = () => {
                 ? res.data.discountAmount
                 : (res.data?.gstAmount || 0)) * qty;
             const gst = (res.data?.gstAmount || 0) * qty;
-            return {
-              itemId: item.itemId,
-              discount,
-              gst,
-              categoryType: res.data?.categoryType,
-              weight: res.data?.weight,
-            };
+            const making = (res.data?.makingAmount || 0) * qty;
+            return { discount, gst, making };
           } catch (e) {
             console.error("Error fetching silver rates for item:", item.itemId, e);
-            return {
-              itemId: item.itemId,
-              discount: 0,
-              gst: 0,
-              categoryType: undefined,
-              weight: undefined,
-            };
+            return { discount: 0, gst: 0, making: 0 };
           }
         });
 
         const results = await Promise.all(ratePromises);
         if (isMounted) {
-          setSilverItemRates(
-            results.map(({ itemId, categoryType, weight }) => ({
-              itemId,
-              categoryType,
-              weight,
-            })),
-          );
           const totalDiscount = results.reduce((sum, r) => sum + r.discount, 0);
           const totalGst = results.reduce((sum, r) => sum + r.gst, 0);
+          const totalMaking = results.reduce((sum, r) => sum + r.making, 0);
           setSilverDiscount(totalDiscount);
           setSilverGst(totalGst);
+          setSilverMakingChargesFromApi(totalMaking);
         }
       } catch (err) {
         console.error("Error calculating silver breakdown in cart:", err);
         if (isMounted) {
           setSilverDiscount(0);
           setSilverGst(0);
+          setSilverMakingChargesFromApi(0);
         }
       }
     };
@@ -2430,24 +2357,7 @@ const CartPage: React.FC = () => {
   );
   const chargesWithoutGoldGst = totalGstAmount - totalGoldGst;
 
-  const silverMakingCharges = cartData
-    .filter((item) => item.status !== "FREE")
-    .reduce((sum, item) => {
-      const rate = silverItemRates.find(
-        (itemRate) =>
-          itemRate.itemId === item.itemId &&
-          itemRate.categoryType?.toUpperCase() === "SILVER",
-      );
-      const weightGrams = Number(rate?.weight);
-      if (!Number.isFinite(weightGrams)) return sum;
-      const matchedCharge = silverMakingRules
-        .filter((rule) => Number(rule.grams) === weightGrams)
-        .pop();
-      if (!matchedCharge) return sum;
-      const makingAmount = Number(matchedCharge.makingAmount) || 0;
-      const qty = regularCartItems[item.itemId] || item.cartQuantity || 1;
-      return sum + makingAmount * qty;
-    }, 0);
+  const silverMakingCharges = silverMakingChargesFromApi;
 
   const catalogItemCost =
     cartData
@@ -2467,6 +2377,7 @@ const CartPage: React.FC = () => {
     itemCostSubtotal +
     totalGstAmount +
     silverMakingCharges +
+    silverGst +
     (cartData.length > 0 ? handlingFee || 0 : 0);
 
   const renderOutOfServiceModal = () => {
@@ -3351,7 +3262,7 @@ const CartPage: React.FC = () => {
 
                         {totalGoldGst > 0 && (
                           <div className="flex justify-between text-gray-700 text-sm mt-1">
-                            <span>{silverGst > 0 ? "Gold GST (3%)" : "GST (3%)"}</span>
+                            <span>GST (3%)</span>
                             <span>₹{totalGoldGst.toFixed(2)}</span>
                           </div>
                         )}
@@ -3437,6 +3348,7 @@ const CartPage: React.FC = () => {
                             itemTotal +
                             totalGstAmount +
                             silverMakingCharges +
+                            silverGst +
                             deliveryFeeTotal +
                             handlingFeeTotal
                           ).toFixed(2);
@@ -4093,7 +4005,7 @@ const CartPage: React.FC = () => {
       <Footer />
 
       {/* Silver GST Waiver Congratulations Modal */}
-      <Modal
+      {/* <Modal
         open={showSilverGstModal}
         onCancel={() => setShowSilverGstModal(false)}
         footer={null}
@@ -4112,7 +4024,7 @@ const CartPage: React.FC = () => {
         >
           <div className="silver-offer-shine" />
 
-          {/* Soft glow background blobs */}
+         
           <motion.div
             animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0.55, 0.35] }}
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
@@ -4124,7 +4036,7 @@ const CartPage: React.FC = () => {
             className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full bg-amber-200/40 blur-3xl pointer-events-none"
           />
 
-          {/* Floating animated sparkles */}
+         
           <motion.div
             animate={{ y: [0, -8, 0], rotate: [0, 15, 0], opacity: [0.6, 1, 0.6] }}
             transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
@@ -4141,7 +4053,7 @@ const CartPage: React.FC = () => {
           </motion.div>
 
           <div className="relative pt-8 pb-6 px-6 text-center">
-            {/* Animated Glowing Celebration Icon */}
+          
             <div className="relative mx-auto mb-3.5 w-16 h-16 flex items-center justify-center">
               <motion.div
                 animate={{ rotate: 360 }}
@@ -4167,7 +4079,7 @@ const CartPage: React.FC = () => {
               </motion.div>
             </div>
 
-            {/* Highlighted Main Heading */}
+          
             <motion.h2
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
@@ -4177,7 +4089,7 @@ const CartPage: React.FC = () => {
               GST Waiver on Silver Purchases🎉
             </motion.h2>
 
-            {/* Sub-headline Statement Card (Emerald Green Theme) */}
+          
             <motion.div
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
@@ -4192,7 +4104,7 @@ const CartPage: React.FC = () => {
               </p>
             </motion.div>
 
-            {/* Dashed GST & Making Charges Card */}
+           
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -4224,7 +4136,7 @@ const CartPage: React.FC = () => {
               </div>
             </motion.div>
 
-            {/* Badges */}
+          
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
@@ -4241,7 +4153,7 @@ const CartPage: React.FC = () => {
               </span>
             </motion.div>
 
-            {/* CTA Button */}
+          
             <motion.button
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
@@ -4256,7 +4168,7 @@ const CartPage: React.FC = () => {
             </motion.button>
           </div>
         </motion.div>
-      </Modal>
+      </Modal> */}
 
       {/* Select Delivery Address Modal */}
       <Modal

@@ -2836,7 +2836,7 @@ const ItemDisplayPage = () => {
       </Modal>
 
       <Footer />
-      <Modal
+      {/* <Modal
         open={showSilverOfferModal}
         onCancel={() => setShowSilverOfferModal(false)}
         footer={null}
@@ -2873,7 +2873,7 @@ const ItemDisplayPage = () => {
             >
               <div className="silver-offer-shine" />
 
-              {/* Soft glow background blobs */}
+             
               <motion.div
                 animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0.55, 0.35] }}
                 transition={{
@@ -2894,7 +2894,7 @@ const ItemDisplayPage = () => {
                 className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full bg-amber-200/40 blur-3xl pointer-events-none"
               />
 
-              {/* Floating animated sparkles */}
+          
               <motion.div
                 animate={{
                   y: [0, -8, 0],
@@ -2928,7 +2928,7 @@ const ItemDisplayPage = () => {
               </motion.div>
 
               <div className="relative pt-8 pb-6 px-6 text-center">
-                {/* Animated Glowing Gem Icon */}
+               
                 <div className="relative mx-auto mb-3.5 w-16 h-16 flex items-center justify-center">
                   <motion.div
                     animate={{ rotate: 360 }}
@@ -2962,7 +2962,7 @@ const ItemDisplayPage = () => {
                   </motion.div>
                 </div>
 
-                {/* Highlighted Main Heading */}
+              
                 <motion.h2
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -2972,7 +2972,7 @@ const ItemDisplayPage = () => {
                   GST Waiver on Silver Purchases🎉
                 </motion.h2>
 
-                {/* Sub-headline Statement Card (Emerald Green Theme) */}
+               
                 <motion.div
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -2987,7 +2987,7 @@ const ItemDisplayPage = () => {
                   </p>
                 </motion.div>
 
-                {/* Dashed GST & Making Charges Amount Breakdown Card */}
+             
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -3033,7 +3033,7 @@ const ItemDisplayPage = () => {
                   </div>
                 </motion.div>
 
-                {/* Badges */}
+              
                 <motion.div
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -3050,7 +3050,7 @@ const ItemDisplayPage = () => {
                   </span>
                 </motion.div>
 
-                {/* CTA Button */}
+             
                 <motion.button
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -3070,7 +3070,7 @@ const ItemDisplayPage = () => {
             </motion.div>
           );
         })()}
-      </Modal>
+      </Modal> */}
     </div>
   );
 };

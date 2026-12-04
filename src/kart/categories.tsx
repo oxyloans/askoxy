@@ -1343,7 +1343,7 @@ const Categories: React.FC<CategoriesProps> = ({
                         <p className="text-xs text-gray-500 font-medium truncate">
                           {item.weight} {item.units}
                         </p>
-                        {isSilverProduct(item) && item.itemId && (
+                        {/* {isSilverProduct(item) && item.itemId && (
                           <SilverOfferTooltip
                             itemId={item.itemId}
                             weight={item.weight}
@@ -1353,7 +1353,7 @@ const Categories: React.FC<CategoriesProps> = ({
                             categoryType={item.categoryType}
                             categoryName={item.categoryName}
                           />
-                        )}
+                        )} */}
                       </div>
                     </div>
 

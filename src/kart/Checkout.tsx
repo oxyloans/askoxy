@@ -252,6 +252,7 @@ const CheckoutPage: React.FC = () => {
   const [cartData, setCartData] = useState<CartItem[]>([]);
   const [silverDiscount, setSilverDiscount] = useState<number>(0);
   const [silverGst, setSilverGst] = useState<number>(0);
+  const [silverMakingCharges, setSilverMakingCharges] = useState<number>(0);
 
   const [removedGeneralItems, setRemovedGeneralItems] = useState<CartItem[]>([]);
   const [isSeparationModalOpen, setIsSeparationModalOpen] = useState<boolean>(false);
@@ -294,6 +295,7 @@ const CheckoutPage: React.FC = () => {
         if (isMounted) {
           setSilverDiscount(0);
           setSilverGst(0);
+          setSilverMakingCharges(0);
         }
         return;
       }
@@ -310,10 +312,11 @@ const CheckoutPage: React.FC = () => {
                 ? res.data.discountAmount
                 : (res.data?.gstAmount || 0)) * qty;
             const gst = (res.data?.gstAmount || 0) * qty;
-            return { discount, gst };
+            const making = (res.data?.makingAmount || 0) * qty;
+            return { discount, gst, making };
           } catch (e) {
             console.error("Error fetching silver rates for item:", item.itemId, e);
-            return { discount: 0, gst: 0 };
+            return { discount: 0, gst: 0, making: 0 };
           }
         });
 
@@ -321,14 +324,17 @@ const CheckoutPage: React.FC = () => {
         if (isMounted) {
           const totalDiscount = results.reduce((sum, r) => sum + r.discount, 0);
           const totalGst = results.reduce((sum, r) => sum + r.gst, 0);
+          const totalMaking = results.reduce((sum, r) => sum + (r.making || 0), 0);
           setSilverDiscount(totalDiscount);
           setSilverGst(totalGst);
+          setSilverMakingCharges(totalMaking);
         }
       } catch (err) {
         console.error("Error calculating silver breakdown in checkout:", err);
         if (isMounted) {
           setSilverDiscount(0);
           setSilverGst(0);
+          setSilverMakingCharges(0);
         }
       }
     };
@@ -4233,6 +4239,15 @@ useEffect(() => {
                       </div>
                     )}
 
+                    {silverMakingCharges > 0 && (
+                      <div className="flex justify-between py-1 text-xs sm:text-sm">
+                        <span className="text-gray-600">Silver Making Charges</span>
+                        <span className="font-medium text-gray-900">
+                          ₹{silverMakingCharges.toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+
                     {Math.max(0, (subGst || 0) - (goldMakingCharges || 0)) > 0 && (
                       <div className="flex justify-between py-1 text-xs sm:text-sm">
                         <span className="text-gray-600">
@@ -4341,7 +4356,7 @@ useEffect(() => {
                         </span>
                       </div>
                       <span className="text-xl sm:text-2xl font-black text-purple-700">
-                        ₹{Number(grandTotalAmount || 0).toFixed(2)}
+                        ₹{Number((grandTotalAmount || 0) + silverMakingCharges + silverGst).toFixed(2)}
                       </span>
                     </div>
                   </div>
@@ -4601,7 +4616,7 @@ useEffect(() => {
                             : "Place Order"}
                         </span>
                         <span className="bg-white/20 px-2.5 py-0.5 rounded-lg text-xs sm:text-sm font-black">
-                          ₹{Number(grandTotalAmount || 0).toFixed(2)}
+                          ₹{Number((grandTotalAmount || 0) + silverMakingCharges + silverGst).toFixed(2)}
                         </span>
                       </div>
                     )}
