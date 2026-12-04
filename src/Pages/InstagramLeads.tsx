@@ -10,7 +10,15 @@ interface InstagramLead {
   leadToken: string;
   clickCount: number;
   instagramUserId: string | null;
+  instagramUsername: string | null;
+  commentText: string | null;
+  pincode: string | null;
+  campaignId: string | null;
+  reelId: string | null;
+  status: string;
+  optedIn: boolean;
   createdAt: string;
+  commentedAt: string | null;
   lastClickedAt: string | null;
   connectedAt: string | null;
 }
@@ -82,6 +90,20 @@ export default function InstagramLeads() {
     }
   };
 
+  const updateStatus = async (lead: InstagramLead, status: "INTERESTED" | "COMPLETED") => {
+    try {
+      const response = await authorizedFetch(`${API_URL}/${lead.id}/status`, {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      message.success(`Lead marked ${status.toLowerCase()}.`);
+      await loadLeads();
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "Could not update lead status.");
+    }
+  };
+
   const copyLink = async (link: string) => {
     try {
       await navigator.clipboard.writeText(link);
@@ -133,6 +155,12 @@ export default function InstagramLeads() {
       render: (userId: string | null) =>
         userId ? <Typography.Text copyable>{userId}</Typography.Text> : <Tag>Not connected</Tag>,
     },
+    { title: "Username", dataIndex: "instagramUsername", key: "instagramUsername", render: (value: string | null) => value || "—" },
+    { title: "Comment", dataIndex: "commentText", key: "commentText", render: (value: string | null) => value || "—" },
+    { title: "Pincode", dataIndex: "pincode", key: "pincode", render: (value: string | null) => value || "—" },
+    { title: "Campaign", dataIndex: "campaignId", key: "campaignId", render: (value: string | null) => value || "Manual link" },
+    { title: "Status", dataIndex: "status", key: "status", render: (value: string) => <Tag>{value}</Tag> },
+    { title: "Opted in", dataIndex: "optedIn", key: "optedIn", render: (value: boolean) => <Tag color={value ? "green" : "default"}>{value ? "Yes" : "No"}</Tag> },
     {
       title: "Created",
       dataIndex: "createdAt",
@@ -151,6 +179,16 @@ export default function InstagramLeads() {
       key: "connectedAt",
       render: (value: string | null) =>
         value ? new Date(value).toLocaleString() : <Tag>Not connected</Tag>,
+    },
+    {
+      title: "Update status",
+      key: "statusActions",
+      render: (_, lead) => (
+        <Space>
+          <Button size="small" onClick={() => void updateStatus(lead, "INTERESTED")}>Interested</Button>
+          <Button size="small" onClick={() => void updateStatus(lead, "COMPLETED")}>Completed</Button>
+        </Space>
+      ),
     },
   ];
 
@@ -203,7 +241,7 @@ export default function InstagramLeads() {
             dataSource={leads}
             loading={loading}
             pagination={{ pageSize: 10, showSizeChanger: true }}
-            scroll={{ x: 900 }}
+            scroll={{ x: 1500 }}
           />
         </Card>
       </div>

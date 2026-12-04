@@ -86,7 +86,10 @@ export default function AuthCallback() {
 
         sessionStorage.removeItem(`instagram_oauth_${state}`);
         setStatus("success");
-        setMessage("Instagram is connected. You can safely close this page.");
+        setMessage("Instagram is connected. Opening your registration...");
+        window.setTimeout(() => {
+          window.location.assign(`/userregister?lead=${encodeURIComponent(storedState.leadToken)}`);
+        }, 1200);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
         setStatus("error");

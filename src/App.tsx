@@ -15,6 +15,7 @@ const SalariedBorrowerChatPage = lazy(() => import("./components/SalariedBorrowe
 const AuthCallback = lazy(() => import("./Pages/AuthCallback"));
 const RedirectToLogin = lazy(() => import("./Pages/RedirectToLogin"));
 const InstagramLeads = lazy(() => import("./Pages/InstagramLeads"));
+const InstagramCampaigns = lazy(() => import("./Pages/InstagramCampaigns"));
 const LenderHomePage = lazy(() => import("./components/LenderHomepage"));
 const CallingTeamCallbackRequests = lazy(() => import("./AskoxyAdmin/CallingTeamCallbackRequests"));
 const ATSResumeChecker = lazy(() => import("./components/JPL/FreeATSResumeChecker"));
@@ -2574,6 +2575,7 @@ const App: React.FC = () => {
               <Route path="/admin" element={<AdminSidebar />}>
                 <Route path="dashboard" element={<Admin />} />
                 <Route path="instagram-leads" element={<InstagramLeads />} />
+                <Route path="instagram-campaigns" element={<InstagramCampaigns />} />
                 <Route path="registeredUsers" element={<RegisteredUser />} />
                 <Route
                   path="student-registrations"

@@ -3,7 +3,7 @@ import { Form, Input, Button } from "antd";
 import Swal from "sweetalert2";
 import axios from "axios";
 import BASE_URL from "../Config";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { setIntendedRoute } from "../utils/taskTokenManager";
 import {
   MailOutlined,
@@ -23,6 +23,13 @@ interface RegisterResponse {
   status?: string;
 }
 
+interface InstagramLeadPreview {
+  instagramUsername: string | null;
+  commentText: string | null;
+  pincode: string | null;
+  campaignId: string | null;
+}
+
 const UserRegister: React.FC = () => {
   const { src: greetingImage, alt: greetingAlt } = useTaskGreetingImage();
   const [name, setName] = useState<string>("");
@@ -39,6 +46,31 @@ const UserRegister: React.FC = () => {
   const [registrationSuccess, setRegistrationSuccess] =
     useState<boolean>(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const leadToken = searchParams.get("lead");
+  const [instagramLead, setInstagramLead] = useState<InstagramLeadPreview | null>(null);
+  const [instagramLeadError, setInstagramLeadError] = useState("");
+
+  useEffect(() => {
+    if (!leadToken || !/^[A-Za-z0-9_-]{4,128}$/.test(leadToken)) return;
+
+    const controller = new AbortController();
+    fetch(`${BASE_URL}/vibecode-service/instagram/leads/${encodeURIComponent(leadToken)}`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("We could not load your Instagram comment details.");
+        setInstagramLead((await response.json()) as InstagramLeadPreview);
+      })
+      .catch((loadError: unknown) => {
+        if (loadError instanceof DOMException && loadError.name === "AbortError") return;
+        setInstagramLeadError(
+          loadError instanceof Error ? loadError.message : "We could not load your Instagram comment details.",
+        );
+      });
+
+    return () => controller.abort();
+  }, [leadToken]);
 
   // Clear error message after 5 seconds
   useEffect(() => {
@@ -243,6 +275,34 @@ const UserRegister: React.FC = () => {
                   : "Enter OTP and your details to complete registration"}
               </p>
             </div>
+
+            {leadToken && (instagramLead || instagramLeadError) && (
+              <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-3 text-left">
+                {instagramLead ? (
+                  <>
+                    <p className="text-xs text-gray-500">You commented on Instagram:</p>
+                    <p className="mt-1 break-words text-base font-bold text-blue-700">
+                      “{instagramLead.commentText || "Instagram comment"}”
+                    </p>
+                    {instagramLead.instagramUsername && (
+                      <p className="mt-1 text-xs text-gray-500">@{instagramLead.instagramUsername}</p>
+                    )}
+                    {instagramLead.pincode && (
+                      <p className="mt-2 text-sm font-medium text-gray-700">
+                        Pincode from your comment: {instagramLead.pincode}
+                      </p>
+                    )}
+                    {instagramLead.campaignId && (
+                      <p className="mt-1 text-xs text-gray-500">
+                        Interest: {instagramLead.campaignId.replace(/_/g, " ")}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm text-red-700">{instagramLeadError}</p>
+                )}
+              </div>
+            )}
 
             {error && (
               <div className="mb-3 p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg text-left">
