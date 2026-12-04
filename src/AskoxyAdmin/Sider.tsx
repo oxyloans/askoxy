@@ -198,6 +198,12 @@ const Sidebar: React.FC = () => {
             roles: ["HELPDESKSUPERADMIN", "HELPDESKADMIN"],
           },
           {
+            title: "Instagram Leads",
+            icon: <FaChartBar className="text-pink-500" />,
+            link: "/admin/instagram-leads",
+            roles: ["HELPDESKSUPERADMIN", "HELPDESKADMIN"],
+          },
+          {
             title: "Student Registrations",
             icon: <FaGraduationCap className="text-cyan-400" />,
             link: "/admin/student-registrations",

@@ -12,6 +12,9 @@ import DynamicSEO from "./seo/DynamicSEO";
 
 // ─── Route Components Converted to Lazy for Performance & Bundle Splitting ───
 const SalariedBorrowerChatPage = lazy(() => import("./components/SalariedBorrowerChatPage"));
+const AuthCallback = lazy(() => import("./Pages/AuthCallback"));
+const RedirectToLogin = lazy(() => import("./Pages/RedirectToLogin"));
+const InstagramLeads = lazy(() => import("./Pages/InstagramLeads"));
 const LenderHomePage = lazy(() => import("./components/LenderHomepage"));
 const CallingTeamCallbackRequests = lazy(() => import("./AskoxyAdmin/CallingTeamCallbackRequests"));
 const ATSResumeChecker = lazy(() => import("./components/JPL/FreeATSResumeChecker"));
@@ -1195,6 +1198,8 @@ const App: React.FC = () => {
               </>
             )} */}
             <Routes>
+              <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/r/:leadToken" element={<RedirectToLogin />} />
               <Route path="/shopretail" element={<HomePage />} />
               <Route path="/shop-form" element={<ShopFormPage />} />
               <Route path="/shop-list" element={<ShopListPage />} />
@@ -2568,6 +2573,7 @@ const App: React.FC = () => {
               <Route path="/adminRegister" element={<Register />} />
               <Route path="/admin" element={<AdminSidebar />}>
                 <Route path="dashboard" element={<Admin />} />
+                <Route path="instagram-leads" element={<InstagramLeads />} />
                 <Route path="registeredUsers" element={<RegisteredUser />} />
                 <Route
                   path="student-registrations"
