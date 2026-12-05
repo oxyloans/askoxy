@@ -106,27 +106,27 @@ export default function AuthCallback() {
   }, [searchParams]);
 
   const statusStyles = {
-    loading: "border-sky-400/30 bg-sky-400/10 text-sky-100",
-    success: "border-emerald-400/30 bg-emerald-400/10 text-emerald-100",
-    error: "border-red-400/30 bg-red-400/10 text-red-100",
+    loading: "border-indigo-200 bg-indigo-50 text-indigo-800",
+    success: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    error: "border-rose-200 bg-rose-50 text-rose-800",
   }[status];
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-white">
-      <section className="w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 text-center shadow-2xl backdrop-blur">
-        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400 text-2xl font-bold">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-rose-50 via-white to-indigo-50 px-4 text-slate-900">
+      <section className="w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-8 text-center shadow-xl shadow-indigo-100/60">
+        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400 text-2xl font-bold text-white shadow-md shadow-rose-200">
           O
         </div>
-        <h1 className="text-2xl font-semibold">
+        <h1 className="text-2xl font-bold text-slate-900">
           {status === "success"
             ? "Connection complete"
             : status === "error"
               ? "Connection unsuccessful"
               : "Connecting Instagram"}
         </h1>
-        <div className={`mt-5 rounded-xl border p-4 text-sm ${statusStyles}`}>
+        <div className={`mt-5 rounded-2xl border p-4 text-sm ${statusStyles}`}>
           {status === "loading" && (
-            <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
           )}
           {message}
         </div>
@@ -134,7 +134,7 @@ export default function AuthCallback() {
           <button
             type="button"
             onClick={() => window.location.assign("/")}
-            className="mt-6 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-slate-100"
+            className="mt-6 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
           >
             Return to AskOxy
           </button>
