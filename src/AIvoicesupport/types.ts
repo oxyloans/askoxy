@@ -144,6 +144,7 @@ export const OUTBOUND_SCENARIOS = [
   "RECOVERY",
   "USER_QUERY",
   "REGISTRATION_ONBOARDING",
+  "CUSTOMER_ACQUISITION",
 ] as const;
  
 export type OutboundScenario = (typeof OUTBOUND_SCENARIOS)[number];
@@ -158,6 +159,7 @@ export const OUTBOUND_SCENARIO_LABELS: Record<OutboundScenario, string> = {
   RECOVERY:"Recovery calls",
   USER_QUERY: "User Query",
   REGISTRATION_ONBOARDING: "Registration & Onboarding",
+  CUSTOMER_ACQUISITION: "Customer Acquisition",
 };
 
 
@@ -214,6 +216,7 @@ export const SCENARIO_PAYLOAD_FIELDS: Record<OutboundScenario, PayloadFieldConfi
     { key: "registrationDate", label: "Registration Date", type: "date" },
     { key: "registrationStatus", label: "Registration Status", type: "text", placeholder: "Completed" },
   ],
+  CUSTOMER_ACQUISITION: [],
 };
  
 export interface OutboundCallRequest {

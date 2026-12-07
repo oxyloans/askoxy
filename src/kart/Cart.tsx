@@ -5,33 +5,20 @@ import axios from "axios";
 import {
   Loader2,
   X,
-  Trash2,
   Info,
-  Gift,
-  Package,
   Plus,
   Minus,
-  ChevronRight,
-  Sparkles,
-  Gem,
   CheckCircle2,
-  PartyPopper,
   MapPin,
   MapPinned,
   Map,
-  Navigation,
   Check,
   Home,
   Briefcase,
   Building,
   ShoppingBag,
-  ShoppingCart,
-  Leaf,
-  MapPinOff,
-  AlertCircle,
 } from "lucide-react";
 import Swal from "sweetalert2";
-import { motion } from "framer-motion";
 import { isWithinRadius } from "./LocationCheck";
 import { Button, message, Modal, Input, Tag, Tooltip } from "antd";
 import Footer from "../components/Footer";
@@ -78,8 +65,7 @@ interface CartItem {
   itemDescription: string;
   units: string;
   weight: string;
-  gstAmount?: number; // Made optional as it’s not used for non-gold items
-  totalGstAmountToPay: number; // Added for non-gold items GST
+  gstAmount?: number;
   cartQuantity: number;
   cartId: string;
   status: string;
@@ -89,6 +75,9 @@ interface CartItem {
   goldMakingCost?: number;
   goldGst?: number;
   goldMakingCostAndGst?: number;
+  silverMakingCost?: number;
+  silverGst?: number;
+  silverMakingCostAndGst?: number;
   combo?: boolean;
   saveAmount?: number;
   savePercentage?: number;
@@ -167,7 +156,6 @@ const CartPage: React.FC = () => {
   const [freeCartItems, setFreeCartItems] = useState<{ [key: string]: number }>(
     {}
   );
-  const [totalGstAmount, setTotalGstAmount] = useState<number>(0);
   const [saveAmount, setSaveAmount] = useState<number>(0);
   const [isPlanDetailsModalOpen, setIsPlanDetailsModalOpen] =
     useState<boolean>(false);
@@ -296,8 +284,11 @@ const CartPage: React.FC = () => {
   const { setCount } = context;
 
   const [silverDiscount, setSilverDiscount] = useState<number>(0);
-  const [silverGst, setSilverGst] = useState<number>(0);
-  const [silverMakingChargesFromApi, setSilverMakingChargesFromApi] = useState<number>(0);
+  const silverGst = cartData.reduce(
+    (sum, item) =>
+      sum + (item.status === "FREE" ? 0 : Number(item.silverGst) || 0),
+    0,
+  );
   const [showSilverGstModal, setShowSilverGstModal] = useState<boolean>(false);
   const [silverGstModalShown, setSilverGstModalShown] = useState<boolean>(false);
 
@@ -352,8 +343,6 @@ const CartPage: React.FC = () => {
       if (silverItems.length === 0) {
         if (isMounted) {
           setSilverDiscount(0);
-          setSilverGst(0);
-          setSilverMakingChargesFromApi(0);
         }
         return;
       }
@@ -369,30 +358,22 @@ const CartPage: React.FC = () => {
               (res.data?.discountAmount !== undefined
                 ? res.data.discountAmount
                 : (res.data?.gstAmount || 0)) * qty;
-            const gst = (res.data?.gstAmount || 0) * qty;
-            const making = (res.data?.makingAmount || 0) * qty;
-            return { discount, gst, making };
+            return discount;
           } catch (e) {
             console.error("Error fetching silver rates for item:", item.itemId, e);
-            return { discount: 0, gst: 0, making: 0 };
+            return 0;
           }
         });
 
         const results = await Promise.all(ratePromises);
         if (isMounted) {
-          const totalDiscount = results.reduce((sum, r) => sum + r.discount, 0);
-          const totalGst = results.reduce((sum, r) => sum + r.gst, 0);
-          const totalMaking = results.reduce((sum, r) => sum + r.making, 0);
+          const totalDiscount = results.reduce((sum, discount) => sum + discount, 0);
           setSilverDiscount(totalDiscount);
-          setSilverGst(totalGst);
-          setSilverMakingChargesFromApi(totalMaking);
         }
       } catch (err) {
         console.error("Error calculating silver breakdown in cart:", err);
         if (isMounted) {
           setSilverDiscount(0);
-          setSilverGst(0);
-          setSilverMakingChargesFromApi(0);
         }
       }
     };
@@ -1017,9 +998,7 @@ const CartPage: React.FC = () => {
           0
         );
 
-        console.log(
-          `Fetched ${cartItems.length} items in cart, Total GST: ${response.data.totalGstAmountToPay}`
-        );
+        console.log(`Fetched ${cartItems.length} items in cart`);
 
         const hasContainer = cartItems.some((item: CartItem) =>
           [CONTAINER_ITEM_IDS.HEAVY_BAG, CONTAINER_ITEM_IDS.LIGHT_BAG].includes(
@@ -1096,7 +1075,6 @@ const CartPage: React.FC = () => {
         setCartTotal(
           pricing.active ? pricing.adjustedItemSubtotal : catalogItemTotal,
         );
-        setTotalGstAmount(response.data.totalGstAmountToPay || 0); // Set the total GST amount
         setSaveAmount(response.data.saveAmount || 0);
         void syncComboFromServer(cartWithFreeItems, regularItemsMap);
         return cartWithFreeItems;
@@ -1108,7 +1086,6 @@ const CartPage: React.FC = () => {
         setFreeCartItems({});
         setCount(0);
         setCartData([]);
-        setTotalGstAmount(0); // Reset GST amount
         return [];
       }
     } catch (error) {
@@ -1124,7 +1101,6 @@ const CartPage: React.FC = () => {
       setFreeCartItems({});
       setCount(0);
       setCartData([]);
-      setTotalGstAmount(0); // Reset GST amount on error
       message.error("Failed to load cart data. Please try again.");
       return [];
     } finally {
@@ -2351,13 +2327,42 @@ const CartPage: React.FC = () => {
     });
   };
 
+  const goldMakingCharges = cartData.reduce(
+    (sum, item) =>
+      sum + (item.status === "FREE" ? 0 : Number(item.goldMakingCost) || 0),
+    0,
+  );
   const totalGoldGst = cartData.reduce(
-    (sum, item) => sum + (item.goldGst ?? 0),
+    (sum, item) =>
+      sum + (item.status === "FREE" ? 0 : Number(item.goldGst) || 0),
     0
   );
-  const chargesWithoutGoldGst = totalGstAmount - totalGoldGst;
+  const totalGstAmount = cartData.reduce(
+    (sum, item) =>
+      sum +
+      (item.status === "FREE" ? 0 : Number(item.goldGst) || 0) +
+      (item.status === "FREE" ? 0 : Number(item.silverGst) || 0) +
+      (item.status !== "FREE" &&
+      item.goldGst == null &&
+      item.silverGst == null
+        ? Number(item.gstAmount) || 0
+        : 0),
+    0,
+  );
+  const otherGst = cartData.reduce(
+    (sum, item) =>
+      sum +
+      (item.status !== "FREE" && item.goldGst == null && item.silverGst == null
+        ? Number(item.gstAmount) || 0
+        : 0),
+    0,
+  );
 
-  const silverMakingCharges = silverMakingChargesFromApi;
+  const silverMakingCharges = cartData.reduce(
+    (sum, item) =>
+      sum + (item.status === "FREE" ? 0 : Number(item.silverMakingCost) || 0),
+    0,
+  );
 
   const catalogItemCost =
     cartData
@@ -2373,12 +2378,15 @@ const CartPage: React.FC = () => {
     ? comboPricing.adjustedItemSubtotal
     : catalogItemCost;
 
-  const itemTotalWithGstAndHandling =
+  const itemTotalWithGstAndHandling = Math.max(
+    0,
     itemCostSubtotal +
-    totalGstAmount +
-    silverMakingCharges +
-    silverGst +
-    (cartData.length > 0 ? handlingFee || 0 : 0);
+      totalGstAmount +
+      goldMakingCharges +
+      silverMakingCharges -
+      silverDiscount +
+      (cartData.length > 0 ? handlingFee || 0 : 0),
+  );
 
   const renderOutOfServiceModal = () => {
     const distanceVal =
@@ -3226,7 +3234,7 @@ const CartPage: React.FC = () => {
                       <div className="mt-2 p-2 bg-gray-50 rounded-lg border border-gray-200">
                         <div className="flex justify-between text-gray-700 text-sm">
                           <span>Item Cost</span>
-                          <span>₹{itemCostSubtotal.toFixed(2)}</span>
+                          <span>₹{catalogItemCost.toFixed(2)}</span>
                         </div>
                         {comboPricing.active && comboPricing.savings > 0 && (
                           <div className="flex justify-between text-emerald-700 text-sm mt-1">
@@ -3234,12 +3242,12 @@ const CartPage: React.FC = () => {
                             <span>-₹{comboPricing.savings.toFixed(2)}</span>
                           </div>
                         )}
-                        {chargesWithoutGoldGst > 0 && (
+                        {goldMakingCharges > 0 && (
                           <div className="flex justify-between text-gray-700 text-sm mt-1">
-                            <span>Making Charges</span>
+                            <span>Gold Making Charges</span>
                             <span>
                               ₹
-                              {chargesWithoutGoldGst.toLocaleString("en-IN", {
+                              {goldMakingCharges.toLocaleString("en-IN", {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                               })}
@@ -3262,7 +3270,7 @@ const CartPage: React.FC = () => {
 
                         {totalGoldGst > 0 && (
                           <div className="flex justify-between text-gray-700 text-sm mt-1">
-                            <span>GST (3%)</span>
+                            <span>Gold GST (3%)</span>
                             <span>₹{totalGoldGst.toFixed(2)}</span>
                           </div>
                         )}
@@ -3271,6 +3279,13 @@ const CartPage: React.FC = () => {
                           <div className="flex justify-between text-gray-700 text-sm mt-1">
                             <span>Silver GST (3%)</span>
                             <span>₹{silverGst.toFixed(2)}</span>
+                          </div>
+                        )}
+
+                        {otherGst > 0 && (
+                          <div className="flex justify-between text-gray-700 text-sm mt-1">
+                            <span>GST</span>
+                            <span>₹{otherGst.toFixed(2)}</span>
                           </div>
                         )}
 
@@ -3328,29 +3343,11 @@ const CartPage: React.FC = () => {
                       <span>
                         ₹
                         {(() => {
-                          const itemTotal =
-                            cartData
-                              ?.filter((item) => item.status !== "FREE")
-                              .reduce(
-                                (acc, item) =>
-                                  acc +
-                                  parseFloat(item.itemPrice) *
-                                  (regularCartItems[item.itemId] || 0),
-                                0
-                              ) || 0;
-
                           const deliveryFeeTotal =
                             cartData?.length > 0 ? deliveryFee || 0 : 0;
-                          const handlingFeeTotal =
-                            cartData?.length > 0 ? handlingFee || 0 : 0; // Only include handlingFee if cart has items
 
                           return Number(
-                            itemTotal +
-                            totalGstAmount +
-                            silverMakingCharges +
-                            silverGst +
-                            deliveryFeeTotal +
-                            handlingFeeTotal
+                            itemTotalWithGstAndHandling + deliveryFeeTotal
                           ).toFixed(2);
                         })() || "0.00"}
                       </span>

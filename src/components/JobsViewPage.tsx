@@ -1601,33 +1601,22 @@ const JobViewPage: React.FC<JobViewPageProps> = ({
                   >
                     <option value="ALL">All Companies Jobs</option>
 
-                    {(() => {
-                      const entries = Object.entries(companyNames).filter(
-                        ([label, value]) => Boolean(label && value),
-                      );
-                      const hasAskOxy = entries.some(
-                        ([label, value]) =>
-                          (value || "").toUpperCase().includes("ASKOXY") ||
-                          (label || "").toUpperCase().includes("ASKOXY"),
-                      );
-
-                      const companyList = hasAskOxy
-                        ? entries
-                        : [
-                            ...entries,
-                            ["AskOxy.AI", "ASKOXY_AI"] as [string, string],
-                          ];
-
-                      return companyList
-                        .sort(([a], [b]) => a.localeCompare(b))
-                        .map(([label, value]) => (
-                          <option key={value} value={value}>
-                            {label?.toUpperCase() === "ASKOXY_AI"
-                              ? "AskOxy.AI"
-                              : label}
-                          </option>
-                        ));
-                    })()}
+                    {Object.entries(companyNames)
+                      .filter(([label, value]) => {
+                        const v = (value || "").toUpperCase();
+                        const l = (label || "").toUpperCase();
+                        return (
+                          v !== "ASKOXY_AI" &&
+                          !v.includes("ASKOXY") &&
+                          !l.includes("ASKOXY")
+                        );
+                      })
+                      .sort(([a], [b]) => a.localeCompare(b))
+                      .map(([label, value]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
                   </select>
                   <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-500 w-4 h-4 pointer-events-none" />
                 </>
@@ -1644,30 +1633,28 @@ const JobViewPage: React.FC<JobViewPageProps> = ({
                 className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-800 hover:border-blue-300 transition-colors"
               />
             </div>
-            {/* AI Jobs Button - only displayed on remaining job pages, hidden for AskOxy Jobs */}
-            {!isDedicatedAskOxy && (
-              <div className="relative">
-                <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
-                <button
-                  onClick={() => {
-                    const token = localStorage.getItem("accessToken");
-                    const userId = localStorage.getItem("userId");
-                    const prefix =
-                      token && userId
-                        ? "/main/viewjobdetails"
-                        : "/viewjobdetails";
+            {/* AI Jobs Button*/}
+            <div className="relative">
+              <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
+              <button
+                onClick={() => {
+                  const token = localStorage.getItem("accessToken");
+                  const userId = localStorage.getItem("userId");
+                  const prefix =
+                    token && userId
+                      ? "/main/viewjobdetails"
+                      : "/viewjobdetails";
 
-                    navigate(`${prefix}/default/AI Jobs`);
-                  }}
-                  className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg 
-      text-left text-gray-800 bg-white 
-      hover:border-blue-300 focus:ring-2 focus:ring-blue-500 
-      focus:border-transparent transition-colors"
-                >
-                  AI Jobs
-                </button>
-              </div>
-            )}
+                  navigate(`${prefix}/default/AI Jobs`);
+                }}
+                className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg 
+    text-left text-gray-800 bg-white 
+    hover:border-blue-300 focus:ring-2 focus:ring-blue-500 
+    focus:border-transparent transition-colors"
+              >
+                AI Jobs
+              </button>
+            </div>
             <div className="relative">
               <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
               <select
@@ -2022,7 +2009,8 @@ const JobViewPage: React.FC<JobViewPageProps> = ({
               </label>
               <textarea
                 rows={4}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(
+                  e) => setQuery(e.target.value)}
                 className="w-full px-4 py-2 border rounded-lg text-gray-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 placeholder="Type your query..."
               />

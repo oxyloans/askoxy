@@ -60,6 +60,7 @@ const SCENARIO_COLORS: Record<OutboundScenario, string> = {
   RECOVERY: "text-red-500",
   USER_QUERY: "text-violet-500",
   REGISTRATION_ONBOARDING: "text-indigo-500",
+  CUSTOMER_ACQUISITION: "text-teal-500",
 };
 
 const AgentInstructions: React.FC = () => {
