@@ -52,7 +52,7 @@ interface InstagramLead {
 const API_URL = `${BASE_URL}/vibecode-service/instagram/leads`;
 
 function trackedLink(token: string): string {
-  return `https://askoxy.ai/r/${encodeURIComponent(token)}`;
+  return `https://www.askoxy.ai/r/${encodeURIComponent(token)}`;
 }
 
 function readError(error: unknown, fallback: string): string {
