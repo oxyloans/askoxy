@@ -554,6 +554,12 @@ const Sidebar: React.FC = () => {
             roles: ["HELPDESKSUPERADMIN"],
           },
           {
+            title: "Sales Analytics",
+            icon: <FaChartBar className="text-purple-500" />,
+            link: "/admin/analytics",
+            roles: ["HELPDESKSUPERADMIN"],
+          },
+          {
             title: "Stock update",
             icon: <FaBoxes className="text-blue-400" />,
             link: "/admin/updatestock",
