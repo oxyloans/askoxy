@@ -4,9 +4,7 @@ import { Route, useLocation, Routes, Navigate } from "react-router-dom";
 import CartProvider from "./until/CartProvider";
 import { SearchProvider } from "./until/SearchContext";
 import { useTokenRefresh } from "./utils/useTokenRefresh";
-import { initEnhancedTracking } from "./utils/enhancedTracking";
 import { useTaskTokenExpiry } from "./utils/taskTokenManager";
-import { initGA, trackPage } from "./utils/analytics";
 import { useGtagPageView } from "./Pages/Auth/useGtagPageView";
 import DynamicSEO from "./seo/DynamicSEO";
 
@@ -1017,20 +1015,32 @@ const App: React.FC = () => {
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
-    const startTracking = () => {
-      initGA();
-      cleanup = initEnhancedTracking();
+    let cancelled = false;
+    const startTracking = async () => {
+      try {
+        const [{ initGA }, { initEnhancedTracking }] = await Promise.all([
+          import("./utils/analytics"),
+          import("./utils/enhancedTracking"),
+        ]);
+        if (cancelled) return;
+        initGA();
+        cleanup = initEnhancedTracking();
+      } catch {
+        // ignore analytics load errors
+      }
     };
 
     if ("requestIdleCallback" in window) {
-      const id = (window as any).requestIdleCallback(startTracking, { timeout: 2000 });
+      const id = (window as any).requestIdleCallback(startTracking, { timeout: 2500 });
       return () => {
+        cancelled = true;
         (window as any).cancelIdleCallback(id);
         if (cleanup) cleanup();
       };
     } else {
-      const timer = setTimeout(startTracking, 1000);
+      const timer = setTimeout(startTracking, 1500);
       return () => {
+        cancelled = true;
         clearTimeout(timer);
         if (cleanup) cleanup();
       };
@@ -1038,7 +1048,9 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    trackPage(location.pathname);
+    import("./utils/analytics")
+      .then(({ trackPage }) => trackPage(location.pathname))
+      .catch(() => {});
   }, [location]);
 
   useEffect(() => {

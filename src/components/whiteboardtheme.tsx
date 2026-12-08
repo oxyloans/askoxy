@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import WalkInInterviewStepsModal from "./WalkInInterviewStepsModal";
+
+const WalkInInterviewStepsModal = lazy(
+  () => import("./WalkInInterviewStepsModal"),
+);
 
 import web1 from "../assets/img/web1.webp";
 import web2 from "../assets/img/web2.webp";
@@ -18,11 +20,6 @@ import line2 from "../assets/img/line2.webp";
 import line3 from "../assets/img/line3.webp";
 import line4 from "../assets/img/line4.webp";
 import BASE_URL from "../Config";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  show: { opacity: 1, y: 0 },
-};
 
 const JOBS_COUNT_API = `${BASE_URL}/marketing-service/campgin/companies-jobs-count`;
 
@@ -277,7 +274,7 @@ const Whiteboardtheme: React.FC = () => {
         <div className="relative z-10 mx-auto max-w-8xl px-3 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-8 md:px-8 lg:px-10 lg:pb-7 lg:pt-8 xl:px-12">
           <div className="mx-auto w-full max-w-8xl">
             <div className="relative mx-auto mb-5 max-w-[1320px] text-center sm:mb-6 md:mb-0">
-              <motion.h5 className="mx-auto max-w-[1320px] text-center text-[26px] leading-[1.12] tracking-[-0.04em] sm:text-[38px] md:text-[48px] lg:text-[58px] xl:text-[64px]">
+              <h1 className="mx-auto max-w-[1320px] text-center text-[26px] leading-[1.12] tracking-[-0.04em] sm:text-[38px] md:text-[48px] lg:text-[58px] xl:text-[64px]">
                 <span className="block font-normal text-[#5E5E5E]">
                   One Responsible{" "}
                   <span className="font-bold text-[#5543C8]">AI</span> Platform
@@ -288,7 +285,7 @@ const Whiteboardtheme: React.FC = () => {
                   Premier{" "}
                   <span className="font-bold text-[#1F9D38]">Leagues</span>
                 </span>
-              </motion.h5>
+              </h1>
             </div>
 
             <div className="relative">
@@ -412,25 +409,22 @@ const Whiteboardtheme: React.FC = () => {
                       className="group flex h-full w-full cursor-pointer flex-col items-center justify-end border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5543C8] focus-visible:ring-offset-2"
                       type="button"
                     >
-                      <motion.div
-                        initial={{ opacity: 0, y: 18, scale: 0.96 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{
-                          duration: 0.45,
-                          delay: index * 0.08,
-                          ease: "easeOut",
-                        }}
-                        className={`relative flex w-full items-end justify-center rounded-[24px] ${
+                      <div
+                        className={`relative flex w-full items-end justify-center rounded-[24px] transition-all duration-500 ease-out ${
                           card.big
                             ? "h-[120px] sm:h-[220px] md:h-[250px] lg:h-[350px]"
                             : "h-[108px] sm:h-[190px] md:h-[210px] lg:h-[270px]"
                         }`}
                       >
-                        <motion.img
+                        <img
                           src={card.image}
                           alt={card.league}
                           decoding="async"
-                          className={`relative z-10 w-full object-contain ${
+                          className={`relative z-10 w-full object-contain transition-transform duration-500 ease-in-out group-hover:-translate-y-3 group-hover:scale-[1.18] ${
+                            isActive
+                              ? "-translate-y-3 scale-[1.08]"
+                              : "translate-y-0 scale-100"
+                          } ${
                             card.big
                               ? "max-w-[118px] sm:max-w-[200px] md:max-w-[180px] lg:max-w-[305px]"
                               : "max-w-[106px] sm:max-w-[165px] md:max-w-[145px] lg:max-w-[224px]"
@@ -438,50 +432,32 @@ const Whiteboardtheme: React.FC = () => {
                           style={{
                             filter: isActive ? card.hoverShadow : card.shadow,
                           }}
-                          animate={{
-                            scale: isActive ? 1.08 : 1,
-                            y: isActive ? -12 : 0,
-                          }}
-                          transition={{ duration: 0.65, ease: "easeInOut" }}
-                          whileHover={{
-                            scale: 1.18,
-                            y: -12,
-                            filter: card.hoverShadow,
-                            transition: { duration: 0.25 },
-                          }}
                         />
-                      </motion.div>
+                      </div>
 
-                      <motion.div
-                        animate={{
-                          scale: isActive ? 1.08 : 1,
-                          opacity: isActive ? 1 : 0.9,
-                        }}
-                        transition={{ duration: 0.35 }}
-                        className="mt-2 flex min-h-[48px] flex-col items-center justify-start px-0.5 sm:min-h-[54px] sm:px-1 md:min-h-[62px] lg:h-auto lg:min-h-0"
+                      <div
+                        className={`mt-2 flex min-h-[48px] flex-col items-center justify-start px-0.5 transition-all duration-300 sm:min-h-[54px] sm:px-1 md:min-h-[62px] lg:h-auto lg:min-h-0 ${
+                          isActive ? "scale-[1.08] opacity-100" : "scale-100 opacity-90"
+                        }`}
                       >
-                        <h3
+                        <h2
                           className="text-center text-[14px] font-bold leading-[1.1] sm:text-[18px] md:text-[17px] lg:text-[21px]"
                           style={{ color: card.color }}
                         >
                           {card.league}
-                        </h3>
+                        </h2>
 
-                        <h1 className="mt-0.5 block text-center text-[14px] font-bold leading-[1.2] text-gray-600 sm:mt-1 sm:text-[13px] md:text-[14px]">
+                        <p className="mt-0.5 block text-center text-[14px] font-bold leading-[1.2] text-gray-600 sm:mt-1 sm:text-[13px] md:text-[14px]">
                           {card.title}
-                        </h1>
-                      </motion.div>
+                        </p>
+                      </div>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <motion.div
-              variants={fadeUp}
-              initial="hidden"
-              animate="show"
-              transition={{ delay: 0.45 }}
+            <div
               className="mt-10 w-full text-center sm:mt-12 md:mt-8 lg:mt-12"
             >
               <div
@@ -515,6 +491,7 @@ const Whiteboardtheme: React.FC = () => {
                       marginTop: 2,
                       height: "clamp(4px,0.45vw,6px)",
                       width: "100%",
+                      objectFit: "contain",
                     }}
                   />
                 </span>
@@ -528,6 +505,7 @@ const Whiteboardtheme: React.FC = () => {
                       marginTop: 2,
                       height: "clamp(4px,0.45vw,6px)",
                       width: "100%",
+                      objectFit: "contain",
                     }}
                   />
                 </span>
@@ -541,6 +519,7 @@ const Whiteboardtheme: React.FC = () => {
                       marginTop: 2,
                       height: "clamp(4px,0.45vw,6px)",
                       width: "100%",
+                      objectFit: "contain",
                     }}
                   />
                 </span>
@@ -556,29 +535,34 @@ const Whiteboardtheme: React.FC = () => {
                       marginTop: 2,
                       height: "clamp(4px,0.45vw,6px)",
                       width: "100%",
+                      objectFit: "contain",
                     }}
                   />
                 </span>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
 
-      <WalkInInterviewStepsModal
-        isOpen={isWalkInModalOpen}
-        onClose={() => setIsWalkInModalOpen(false)}
-        jobId={
-          modalActionType === "signin"
-            ? "110e2e85-6cb2-4971-8790-809a0bec2da5"
-            : undefined
-        }
-        onActionClick={
-          modalActionType === "signin"
-            ? handleSignIn
-            : () => navigate("/wearehiring")
-        }
-      />
+      {isWalkInModalOpen && (
+        <Suspense fallback={null}>
+          <WalkInInterviewStepsModal
+            isOpen={isWalkInModalOpen}
+            onClose={() => setIsWalkInModalOpen(false)}
+            jobId={
+              modalActionType === "signin"
+                ? "110e2e85-6cb2-4971-8790-809a0bec2da5"
+                : undefined
+            }
+            onActionClick={
+              modalActionType === "signin"
+                ? handleSignIn
+                : () => navigate("/wearehiring")
+            }
+          />
+        </Suspense>
+      )}
     </>
   );
 };

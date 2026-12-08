@@ -232,14 +232,20 @@ function useGreetingSpeech() {
       msg.onerror = () => setSpeaking(false);
       window.speechSynthesis.speak(msg);
     };
-    if (window.speechSynthesis.getVoices().length) {
-      greet();
-    } else {
-      window.speechSynthesis.addEventListener("voiceschanged", greet, {
-        once: true,
-      });
-    }
+    const triggerOnInteraction = () => {
+      if (window.speechSynthesis.getVoices().length) {
+        greet();
+      } else {
+        window.speechSynthesis.addEventListener("voiceschanged", greet, {
+          once: true,
+        });
+      }
+    };
+    window.addEventListener("pointerdown", triggerOnInteraction, { once: true });
+    window.addEventListener("keydown", triggerOnInteraction, { once: true });
     return () => {
+      window.removeEventListener("pointerdown", triggerOnInteraction);
+      window.removeEventListener("keydown", triggerOnInteraction);
       window.speechSynthesis.cancel();
       setSpeaking(false);
     };
@@ -284,13 +290,16 @@ function ParticleCanvas() {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     let W = 0,
       H = 0,
-      animId = 0;
+      animId = 0,
+      lastTime = 0;
     const COLORS = ["#00f5ff", "#7c3aed", "#2563eb", "#06b6d4", "#7C3AED"];
-    const particles: Particle[] = Array.from({ length: 90 }, () => ({
+    const count = window.innerWidth < 768 ? 28 : 55;
+    const particles: Particle[] = Array.from({ length: count }, () => ({
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
       r: Math.random() * 1.8 + 0.4,
@@ -305,15 +314,16 @@ function ParticleCanvas() {
     };
     resize();
     window.addEventListener("resize", resize);
-    const draw = () => {
+    const draw = (now: number) => {
+      animId = requestAnimationFrame(draw);
+      if (document.hidden || now - lastTime < 33) return;
+      lastTime = now;
       ctx.clearRect(0, 0, W, H);
       for (const p of particles) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = p.color;
         ctx.globalAlpha = p.alpha;
-        ctx.shadowBlur = 8;
-        ctx.shadowColor = p.color;
         ctx.fill();
         p.x += p.dx;
         p.y += p.dy;
@@ -325,8 +335,9 @@ function ParticleCanvas() {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x,
             dy = particles[i].y - particles[j].y;
-          const d = Math.sqrt(dx * dx + dy * dy);
-          if (d < 90) {
+          const dSq = dx * dx + dy * dy;
+          if (dSq < 8100) {
+            const d = Math.sqrt(dSq);
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
@@ -336,9 +347,8 @@ function ParticleCanvas() {
           }
         }
       }
-      animId = requestAnimationFrame(draw);
     };
-    draw();
+    animId = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(animId);
       window.removeEventListener("resize", resize);

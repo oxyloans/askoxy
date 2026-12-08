@@ -232,10 +232,6 @@ const PlanOfTheDay: React.FC = () => {
   const [submissionSuccess, setSubmissionSuccess] = useState<boolean>(false);
   const [isSubmissionWindowOpen, setIsSubmissionWindowOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [aiResponse, setAiResponse] = useState<string>("");
-  const [aiLoading, setAiLoading] = useState(false);
-  const [showAiResponse, setShowAiResponse] = useState(false);
-  const [hasSeenAiResponse, setHasSeenAiResponse] = useState(false);
 
   // Restore draft on mount - do NOT remove it, keep it until successful submit
   useEffect(() => {
@@ -379,47 +375,6 @@ const PlanOfTheDay: React.FC = () => {
       setFetchingStatus(false);
     }
   };
-  const validateMeaningfulPlan = (_: any, value: string) => {
-    const trimmedValue = value?.trim() || "";
-
-    if (!trimmedValue) {
-      return Promise.reject(new Error("Please provide your daily plan."));
-    }
-
-    if (trimmedValue.length < 30) {
-      return Promise.reject(
-        new Error(
-          `Minimum 30 characters required (${trimmedValue.length}/30).`,
-        ),
-      );
-    }
-
-    const lettersOnly = trimmedValue.replace(/[^a-zA-Z]/g, "");
-
-    if (lettersOnly.length < 15) {
-      return Promise.reject(
-        new Error("Please enter a meaningful plan with proper words."),
-      );
-    }
-
-    if (/^(.)\1{8,}$/i.test(lettersOnly)) {
-      return Promise.reject(
-        new Error("Invalid plan. Repeated characters are not allowed."),
-      );
-    }
-
-    const words = trimmedValue
-      .split(/\s+/)
-      .filter((word) => /^[a-zA-Z]{3,}$/.test(word));
-
-    if (words.length < 5) {
-      return Promise.reject(
-        new Error("Please enter at least 5 meaningful words in your plan."),
-      );
-    }
-
-    return Promise.resolve();
-  };
 
   const onFinish = async (values: TaskFormValues) => {
     setLoading(true);
@@ -435,21 +390,8 @@ const PlanOfTheDay: React.FC = () => {
         return;
       }
 
-      const isEditMode = isEditing && todayTask;
-
-      if (isEditMode) {
-        // For edit mode, directly update
-        await savePlanToDatabase(values, true);
-      } else if (showAiResponse) {
-        // User has seen AI response and is submitting modified plan - save directly
-        await savePlanToDatabase(values, false);
-      } else {
-        // For new submission, first call AI service
-        await callAiService(values.planOftheDay);
-        // Don't save yet - let user see AI response and modify if needed
-        setLoading(false);
-        return;
-      }
+      const isEditMode = Boolean(isEditing && todayTask);
+      await savePlanToDatabase(values, isEditMode);
     } catch (error) {
       console.error("Error in onFinish:", error);
       setLoading(false);
@@ -493,7 +435,6 @@ const PlanOfTheDay: React.FC = () => {
         }
 
         setSubmissionSuccess(true);
-        setShowAiResponse(false); // Hide AI response after successful save
 
         const action = isEditMode ? "updated" : "submitted";
         Swal.fire({
@@ -510,9 +451,6 @@ const PlanOfTheDay: React.FC = () => {
         setTimeout(async () => {
           checkPendingTasksForToday(userId);
           setSubmissionSuccess(false);
-          setHasSeenAiResponse(false); // Reset for next submission
-          setShowAiResponse(false); // Reset AI response display
-          setAiResponse(""); // Clear AI response
           if (isEditMode) {
             setIsEditing(false);
           }
@@ -555,246 +493,12 @@ const PlanOfTheDay: React.FC = () => {
     checkPendingTasksForToday(userId);
   };
 
-  const callAiService = async (planText: string) => {
-    setAiLoading(true);
-    try {
-      const response = await employeeApi.post(
-        `${BASE_URL}/ai-service/agent/new-chat-openai`,
-        {
-          agentId: "d1bc5d31-6c7b-4412-9aae-fa8070ad9ff0",
-          userId: userId,
-          messageHistory: [
-            {
-              role: "user",
-              content: `${planText} - Plan by ${userName}`,
-            },
-          ],
-        },
-      );
-
-      if (response.data.assistant_reply) {
-        setAiResponse(response.data.assistant_reply);
-        setShowAiResponse(true);
-      }
-    } catch (error: any) {
-      console.error("Error calling AI service:", error);
-      const errorMessage =
-        error.response?.data?.message ||
-        error.message ||
-        "Unknown error occurred";
-      Swal.fire({
-        icon: "error",
-        title: "AI Review Unavailable",
-        text:
-          errorMessage ||
-          "We could not process your plan with AI right now. Please try again after some time.",
-        confirmButtonText: "OK",
-      });
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
   const renderLoadingState = () => (
     <div className="flex flex-col items-center justify-center py-10">
       <Spin size="large" />
       <Text className="text-gray-600 mt-4">Checking your task status...</Text>
     </div>
   );
-
-  const renderAiLoadingState = () => (
-    <div className="flex flex-col items-center justify-center py-10">
-      <Spin size="large" />
-      <Text className="text-gray-600 mt-4">
-        Processing your plan with AI...
-      </Text>
-      <Text className="text-sm text-gray-500 mt-2">
-        This may take a few moments
-      </Text>
-    </div>
-  );
-
-  const renderFormWithAiResponse = () => (
-    <Form
-      form={form}
-      layout="vertical"
-      onFinish={onFinish}
-      className="space-y-5"
-      size="large"
-      onValuesChange={(changedValues) => {
-        if (changedValues.planOftheDay !== undefined) {
-          sessionStorage.setItem("pod_draft", changedValues.planOftheDay || "");
-        }
-        form.validateFields(["planOftheDay"]).catch(() => {});
-      }}
-    >
-      <Form.Item
-        name="planOftheDay"
-        label={
-          <span className="text-gray-700 font-medium text-sm sm:text-base flex items-center">
-            What's your plan for today?
-          </span>
-        }
-        rules={[
-          {
-            validator: validateMeaningfulPlan,
-          },
-        ]}
-        validateTrigger="onSubmit"
-      >
-        <TextArea
-          rows={4}
-          placeholder="Describe your tasks and goals for today..."
-          maxLength={8000}
-          showCount
-          className="border-gray-300 rounded-lg text-sm focus:border-blue-500 hover:border-blue-400 transition-all"
-        />
-      </Form.Item>
-      {/* {userId === "591e704d-e831-491f-807c-9dc04cb1b35c" && ( */}
-      <div className="-mt-4 mb-3 flex justify-end">
-        <Button
-          type={isPodListening ? "primary" : "default"}
-          shape="round"
-          size="small"
-          icon={isPodListening ? <AudioMutedOutlined /> : <AudioOutlined />}
-          onClick={togglePodVoice}
-          danger={isPodListening}
-          style={
-            isPodListening ? {} : { borderColor: "#008cba", color: "#008cba" }
-          }
-        >
-          {isPodListening ? "Stop" : "Speak"}
-        </Button>
-      </div>
-      {/* )} */}
-
-      <Form.Item
-        name="taskTeam"
-        label={
-          <span className="text-gray-700 font-medium text-sm sm:text-base flex items-center">
-            Select Team
-          </span>
-        }
-        rules={
-          isEditing
-            ? []
-            : [{ required: true, message: "Please select a team!" }]
-        }
-      >
-        <Select
-          placeholder="Select your team"
-          className="rounded-lg"
-          size="large"
-          optionLabelProp="label"
-          showSearch
-          disabled={isEditing}
-          filterOption={(input, option) =>
-            (typeof option?.label === "string" &&
-              option.label.toLowerCase().includes(input.toLowerCase())) ??
-            false
-          }
-        >
-          {TEAM_OPTIONS.map((team) => (
-            <Option key={team} value={team} label={formatTeamName(team)}>
-              <div className="flex items-center py-1">
-                <Tag color={TEAM_COLORS[team] || "default"} className="mr-2">
-                  {team.charAt(0)}
-                </Tag>
-                <span>{formatTeamName(team)}</span>
-              </div>
-            </Option>
-          ))}
-        </Select>
-      </Form.Item>
-
-      {/* AI Response Display */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-          <Text strong className="text-blue-800">
-            AI Response
-          </Text>
-        </div>
-        <Paragraph className="text-gray-700 mb-0 whitespace-pre-line">
-          {aiResponse}
-        </Paragraph>
-      </div>
-
-      <Divider className="my-6" />
-
-      <Form.Item className="mb-0">{renderSubmitButtons()}</Form.Item>
-    </Form>
-  );
-
-  const renderAiResponseState = () => {
-    const currentValues = form.getFieldsValue();
-    return (
-      <div className="space-y-5">
-        {/* User's Plan Display */}
-        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
-            <Text strong className="text-gray-800">
-              What's your plan for today?
-            </Text>
-          </div>
-          <Paragraph className="text-gray-700 mb-0 whitespace-pre-line">
-            {currentValues.planOftheDay}
-          </Paragraph>
-        </div>
-
-        {/* AI Response Display */}
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-            <Text strong className="text-blue-800">
-              AI Response
-            </Text>
-          </div>
-          <Paragraph className="text-gray-700 mb-4 whitespace-pre-line">
-            {aiResponse}
-          </Paragraph>
-        </div>
-
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-            <Text strong className="text-yellow-800">
-              Review Your Plan
-            </Text>
-          </div>
-          <Paragraph className="text-gray-700 mb-4">
-            You can modify your plan based on the AI feedback above, or proceed
-            with your original plan.
-          </Paragraph>
-        </div>
-
-        <div className="flex gap-3 flex-wrap">
-          <Button
-            type="primary"
-            onClick={async () => {
-              const values = form.getFieldsValue();
-              await savePlanToDatabase(values, false);
-            }}
-            loading={loading}
-            className="bg-blue-600 hover:bg-blue-700"
-          >
-            Save Plan to Database
-          </Button>
-          <Button
-            onClick={() => {
-              setShowAiResponse(false);
-              setAiResponse("");
-              // Keep the form values so user can modify
-              setHasSeenAiResponse(false); // Reset so they can see AI response again if they want
-            }}
-          >
-            Modify Plan First
-          </Button>
-        </div>
-      </div>
-    );
-  };
 
   const renderErrorState = () => (
     <Result
@@ -1010,9 +714,7 @@ const PlanOfTheDay: React.FC = () => {
           <span className="text-gray-700 font-medium text-sm sm:text-base flex items-center">
             {isEditing
               ? "Edit your plan for today:"
-              : showAiResponse
-                ? "Modify your plan (AI response shown below):"
-                : "What's your plan for today?"}
+              : "What's your plan for today?"}
           </span>
         }
         rules={[
@@ -1211,19 +913,15 @@ const PlanOfTheDay: React.FC = () => {
           <div className="p-5 md:p-6 lg:p-8">
             {fetchingStatus
               ? renderLoadingState()
-              : aiLoading
-                ? renderAiLoadingState()
-                : errorState
-                  ? renderErrorState()
-                  : isSubmitted
-                    ? isEditing
-                      ? renderFormState()
-                      : renderSubmittedState()
-                    : isSubmissionWindowOpen
-                      ? showAiResponse
-                        ? renderFormWithAiResponse()
-                        : renderFormState()
-                      : renderClosedState()}
+              : errorState
+                ? renderErrorState()
+                : isSubmitted
+                  ? isEditing
+                    ? renderFormState()
+                    : renderSubmittedState()
+                  : isSubmissionWindowOpen
+                    ? renderFormState()
+                    : renderClosedState()}
           </div>
         </Card>
       </div>

@@ -1,12 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import "./Header.css";
 import Logo from "../assets/img/askoxylogonew.webp";
 import SignInIcon from "../assets/img/signin.webp";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-import VoiceLoginPage from "./VoiceLoginPage";
 import { LayoutDashboard } from "lucide-react";
+
+const VoiceLoginPage = lazy(() => import("./VoiceLoginPage"));
 
 const Header: React.FC = () => {
   const navigate = useNavigate();
@@ -58,11 +57,19 @@ const Header: React.FC = () => {
     return pathname === "/" ? "/main/dashboard/home" : currentPath;
   };
 
-  const handleSignIn1 = () => {
+  const handleSignIn1 = async () => {
     const isAuthed = checkAuth();
 
     if (isAuthed) {
-      toast.success("Welcome back!");
+      try {
+        const [{ toast }] = await Promise.all([
+          import("react-toastify"),
+          import("react-toastify/dist/ReactToastify.css"),
+        ]);
+        toast.success("Welcome back!");
+      } catch {
+        // ignore toast load errors
+      }
       navigate("/main/dashboard/home");
       return;
     }
@@ -76,7 +83,12 @@ const Header: React.FC = () => {
     <>
       <header className="header">
         <div className="header-inner max-w-8xl mx-auto">
-          <div className="logo" onClick={() => navigate("/")}>
+          <button
+            type="button"
+            className="logo border-0 bg-transparent p-0"
+            aria-label="ASKOXY.AI Home"
+            onClick={() => navigate("/")}
+          >
             <img
               src={Logo}
               alt="ASKOXY.AI"
@@ -86,7 +98,7 @@ const Header: React.FC = () => {
               width="180"
               height="50"
             />
-          </div>
+          </button>
 
           <div className="header-actions">
             {/* <button
@@ -121,8 +133,12 @@ const Header: React.FC = () => {
               >
                 <img
                   src={SignInIcon}
-                  alt="Sign In"
+                  alt=""
+                  aria-hidden="true"
                   className="sign-in-icon"
+                  width="20"
+                  height="20"
+                  decoding="async"
                   draggable={false}
                 />
                 <span>Sign In</span>
@@ -133,7 +149,9 @@ const Header: React.FC = () => {
       </header>
 
       {showVoiceAssistant && (
-        <VoiceLoginPage onClose={() => setShowVoiceAssistant(false)} />
+        <Suspense fallback={null}>
+          <VoiceLoginPage onClose={() => setShowVoiceAssistant(false)} />
+        </Suspense>
       )}
     </>
   );

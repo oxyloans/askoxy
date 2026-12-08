@@ -95,7 +95,7 @@ export default function OxyLayout() {
                     className="focus-ring flex shrink-0 items-center gap-2 rounded-lg"
                   >
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm sm:h-11 sm:w-11">
-                      <img src={Logo} alt="AskOxy" className="h-full w-full object-contain" />
+                      <img src={Logo} alt="AskOxy" width="44" height="44" decoding="async" className="h-full w-full object-contain" />
                     </span>
                     <span className="font-display text-xl font-bold leading-none sm:text-2xl">
                       Oxy<span className="text-gold">News</span>
@@ -317,7 +317,7 @@ export default function OxyLayout() {
               <div className="flex flex-col gap-3">
                 <Link to="/oxynews" className="flex items-center gap-2">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white p-1">
-                    <img src={Logo} alt="OxyNews" className="h-full w-full object-contain" />
+                    <img src={Logo} alt="OxyNews" width="36" height="36" decoding="async" className="h-full w-full object-contain" />
                   </span>
                   <span className="font-display text-xl font-bold">
                     Oxy<span className="text-gold">News</span>
