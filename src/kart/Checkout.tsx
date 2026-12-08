@@ -65,6 +65,11 @@ interface CartItem {
   category?: string;
   weight?: string | number;
   units?: string;
+  gstAmount?: number;
+  goldMakingCost?: number;
+  goldGst?: number;
+  silverMakingCost?: number;
+  silverGst?: number;
 }
 
 interface Address {
@@ -251,8 +256,31 @@ const CheckoutPage: React.FC = () => {
   const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
   const [cartData, setCartData] = useState<CartItem[]>([]);
   const [silverDiscount, setSilverDiscount] = useState<number>(0);
-  const [silverGst, setSilverGst] = useState<number>(0);
-  const [silverMakingCharges, setSilverMakingCharges] = useState<number>(0);
+  const silverGst = cartData.reduce(
+    (sum, item) =>
+      sum + (item.status === "FREE" ? 0 : Number(item.silverGst) || 0),
+    0,
+  );
+  const goldGst = cartData.reduce(
+    (sum, item) =>
+      sum + (item.status === "FREE" ? 0 : Number(item.goldGst) || 0),
+    0,
+  );
+  const otherGst = cartData.reduce(
+    (sum, item) =>
+      sum +
+      (item.status !== "FREE" &&
+      item.goldGst == null &&
+      item.silverGst == null
+        ? Number(item.gstAmount) || 0
+        : 0),
+    0,
+  );
+  const silverMakingCharges = cartData.reduce(
+    (sum, item) =>
+      sum + (item.status === "FREE" ? 0 : Number(item.silverMakingCost) || 0),
+    0,
+  );
 
   const [removedGeneralItems, setRemovedGeneralItems] = useState<CartItem[]>([]);
   const [isSeparationModalOpen, setIsSeparationModalOpen] = useState<boolean>(false);
@@ -294,8 +322,6 @@ const CheckoutPage: React.FC = () => {
       if (silverItems.length === 0) {
         if (isMounted) {
           setSilverDiscount(0);
-          setSilverGst(0);
-          setSilverMakingCharges(0);
         }
         return;
       }
@@ -311,30 +337,22 @@ const CheckoutPage: React.FC = () => {
               (res.data?.discountAmount !== undefined
                 ? res.data.discountAmount
                 : (res.data?.gstAmount || 0)) * qty;
-            const gst = (res.data?.gstAmount || 0) * qty;
-            const making = (res.data?.makingAmount || 0) * qty;
-            return { discount, gst, making };
+            return discount;
           } catch (e) {
             console.error("Error fetching silver rates for item:", item.itemId, e);
-            return { discount: 0, gst: 0, making: 0 };
+            return 0;
           }
         });
 
         const results = await Promise.all(ratePromises);
         if (isMounted) {
-          const totalDiscount = results.reduce((sum, r) => sum + r.discount, 0);
-          const totalGst = results.reduce((sum, r) => sum + r.gst, 0);
-          const totalMaking = results.reduce((sum, r) => sum + (r.making || 0), 0);
+          const totalDiscount = results.reduce((sum, discount) => sum + discount, 0);
           setSilverDiscount(totalDiscount);
-          setSilverGst(totalGst);
-          setSilverMakingCharges(totalMaking);
         }
       } catch (err) {
         console.error("Error calculating silver breakdown in checkout:", err);
         if (isMounted) {
           setSilverDiscount(0);
-          setSilverGst(0);
-          setSilverMakingCharges(0);
         }
       }
     };
@@ -1304,25 +1322,41 @@ useEffect(() => {
         setCount(totalQuantity);
 
         const amountToPay = cartItems
-          .filter((item: CartItem) => ["ADD", "COMBO"].includes(item.status))
+          .filter((item: CartItem) => item.status !== "FREE")
           .reduce(
             (sum: number, item: CartItem) =>
               sum + parseFloat(item.itemPrice) * parseInt(item.cartQuantity),
             0,
           );
+        const subtotalForFees = applyComboPricingToTotals(
+          amountToPay,
+          cartItems,
+        );
 
-        const gstAmount = parseFloat(response.data.totalGstAmountToPay || "0");
-
-        let goldMakingCharges = 0;
-
-        response.data.customerCartResponseList?.forEach((item: any) => {
-          const making = parseFloat(item.goldMakingCost || 0);
-          if (making > 0) {
-            goldMakingCharges += making;
-          }
-        });
-
-        // const actualGstWithoutMaking = gstAmount - goldMakingCharges;
+        const gstAmount = cartItems.reduce(
+          (sum, item) =>
+            sum +
+            (item.status === "FREE" ? 0 : Number(item.goldGst) || 0) +
+            (item.status === "FREE" ? 0 : Number(item.silverGst) || 0) +
+            (item.status !== "FREE" &&
+            item.goldGst == null &&
+            item.silverGst == null
+              ? Number(item.gstAmount) || 0
+              : 0),
+          0,
+        );
+        const goldMakingCharges = cartItems.reduce(
+          (sum, item) =>
+            sum +
+            (item.status === "FREE" ? 0 : Number(item.goldMakingCost) || 0),
+          0,
+        );
+        const silverMakingCost = cartItems.reduce(
+          (sum, item) =>
+            sum +
+            (item.status === "FREE" ? 0 : Number(item.silverMakingCost) || 0),
+          0,
+        );
 
         let deliveryFee: number | null = 0;
         let handlingFee = 0;
@@ -1368,7 +1402,7 @@ useEffect(() => {
           } = await calculateDeliveryFee(
             selectedAddress.latitude,
             selectedAddress.longitude,
-            amountToPay,
+            subtotalForFees,
           );
           setIsDeliveryFeeLoading(false);
           setWalletApplicable(!!walletFlag);
@@ -1404,11 +1438,15 @@ useEffect(() => {
 
         setSubGst(gstAmount);
         setGoldMakingCharges(goldMakingCharges);
-        const subtotalForFees = applyComboPricingToTotals(amountToPay, cartItems);
         setDeliveryFee(deliveryFee);
         setHandlingFee(handlingFee);
 
-        const totalWithGst = subtotalForFees + gstAmount;
+        const totalWithGst =
+          subtotalForFees +
+          gstAmount +
+          goldMakingCharges +
+          silverMakingCost -
+          silverDiscount;
         const totalWithFees =
           totalWithGst +
           (cartItems.length > 0
@@ -1419,6 +1457,8 @@ useEffect(() => {
         setCartData([]);
         setCount(0);
         setSubGst(0);
+        setGoldMakingCharges(0);
+        setSilverDiscount(0);
         setDeliveryFee(0);
         setHandlingFee(0);
         setTotalAmount(0);
@@ -1460,9 +1500,16 @@ useEffect(() => {
   //           0,
   //         );
 
-  //       const gstAmount = parseFloat(
-  //         cartResponse.data.totalGstAmountToPay || "0",
-  //       );
+  // const gstAmount = cartItems.reduce(
+  //   (sum, item) =>
+  //     sum +
+  //     (item.status === "FREE" ? 0 : Number(item.goldGst) || 0) +
+  //     (item.status === "FREE" ? 0 : Number(item.silverGst) || 0) +
+  //     (item.status !== "FREE" && item.goldGst == null && item.silverGst == null
+  //       ? Number(item.gstAmount) || 0
+  //       : 0),
+  //   0,
+  // );
 
   //       let deliveryFee: number | null = 0;
   //       let handlingFee = 0;
@@ -2003,8 +2050,15 @@ useEffect(() => {
     const effectiveDeliveryFee = cartData.length > 0 ? (deliveryFee ?? 0) : 0;
     const effectiveHandlingFee = cartData.length > 0 ? (handlingFee ?? 0) : 0;
     const baseTotal =
-      totalAmount + effectiveDeliveryFee + effectiveHandlingFee + subGst;
-    let discountedTotal = baseTotal;
+      totalAmount +
+      effectiveDeliveryFee +
+      effectiveHandlingFee +
+      subGst +
+      goldMakingCharges +
+      silverMakingCharges +
+      (cartData.length > 0 ? smallCartFee + serviceFee : 0) -
+      silverDiscount;
+    let discountedTotal = Math.max(0, baseTotal);
 
     if (coupenApplied && coupenDetails) {
       discountedTotal = Math.max(0, discountedTotal - coupenDetails);
@@ -2045,10 +2099,14 @@ useEffect(() => {
       totalAmount +
       (cartData.length > 0 ? (deliveryFee ?? 0) : 0) +
       (cartData.length > 0 ? (handlingFee ?? 0) : 0) +
-      subGst -
+      subGst +
+      goldMakingCharges +
+      silverMakingCharges -
+      silverDiscount +
+      (cartData.length > 0 ? smallCartFee + serviceFee : 0) -
       (coupenApplied && coupenDetails ? coupenDetails : 0);
 
-    const walletToApply = Math.min(walletAmount, baseAmount);
+    const walletToApply = Math.min(walletAmount, Math.max(0, baseAmount));
 
     Modal.confirm({
       title: newUseWallet ? "Apply Wallet?" : "Remove Wallet?",
@@ -2061,7 +2119,9 @@ useEffect(() => {
         setUseWallet(newUseWallet);
         setUsedWalletAmount(newUseWallet ? walletToApply : 0);
         setAfterWallet(walletAmount - (newUseWallet ? walletToApply : 0));
-        setGrandTotalAmount(baseAmount - (newUseWallet ? walletToApply : 0));
+        setGrandTotalAmount(
+          Math.max(0, baseAmount - (newUseWallet ? walletToApply : 0)),
+        );
         Swal.fire({
           toast: true,
           position: "top-end",
@@ -2080,6 +2140,13 @@ useEffect(() => {
   }, [
     totalAmount,
     deliveryFee,
+    handlingFee,
+    subGst,
+    goldMakingCharges,
+    silverMakingCharges,
+    silverDiscount,
+    smallCartFee,
+    serviceFee,
     coupenApplied,
     coupenDetails,
     useWallet,
@@ -4217,7 +4284,7 @@ useEffect(() => {
                     <div className="flex justify-between items-center py-1">
                       <span className="text-gray-700 font-semibold text-sm sm:text-base">Subtotal</span>
                       <span className="font-extrabold text-gray-900 text-base sm:text-lg">
-                        ₹{Number(grandTotal || 0).toFixed(2)}
+                        ₹{Number(grandTotal + comboPricing.savings || 0).toFixed(2)}
                       </span>
                     </div>
 
@@ -4248,13 +4315,22 @@ useEffect(() => {
                       </div>
                     )}
 
-                    {Math.max(0, (subGst || 0) - (goldMakingCharges || 0)) > 0 && (
+                    {goldGst > 0 && (
                       <div className="flex justify-between py-1 text-xs sm:text-sm">
                         <span className="text-gray-600">
-                          {silverGst > 0 ? "Gold GST (3%)" : "GST (3%)"}
+                          Gold GST (3%)
                         </span>
                         <span className="font-medium text-gray-900">
-                          ₹{Math.max(0, (subGst || 0) - (goldMakingCharges || 0)).toFixed(2)}
+                          ₹{goldGst.toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+
+                    {otherGst > 0 && (
+                      <div className="flex justify-between py-1 text-xs sm:text-sm">
+                        <span className="text-gray-600">GST</span>
+                        <span className="font-medium text-gray-900">
+                          ₹{otherGst.toFixed(2)}
                         </span>
                       </div>
                     )}
@@ -4356,7 +4432,7 @@ useEffect(() => {
                         </span>
                       </div>
                       <span className="text-xl sm:text-2xl font-black text-purple-700">
-                        ₹{Number((grandTotalAmount || 0) + silverMakingCharges + silverGst).toFixed(2)}
+                        ₹{Number(grandTotalAmount || 0).toFixed(2)}
                       </span>
                     </div>
                   </div>
@@ -4616,7 +4692,7 @@ useEffect(() => {
                             : "Place Order"}
                         </span>
                         <span className="bg-white/20 px-2.5 py-0.5 rounded-lg text-xs sm:text-sm font-black">
-                          ₹{Number((grandTotalAmount || 0) + silverMakingCharges + silverGst).toFixed(2)}
+                          ₹{Number(grandTotalAmount || 0).toFixed(2)}
                         </span>
                       </div>
                     )}

@@ -105,6 +105,7 @@ const SCENARIO_COLORS: Record<OutboundScenario, string> = {
   RECOVERY: "text-red-500",
   USER_QUERY: "text-violet-500",
   REGISTRATION_ONBOARDING: "text-indigo-500",
+  CUSTOMER_ACQUISITION: "text-teal-500",
 };
 
 const SCENARIO_FIELD_SUGGESTIONS: Record<OutboundScenario, string[]> = {
@@ -118,6 +119,7 @@ const SCENARIO_FIELD_SUGGESTIONS: Record<OutboundScenario, string[]> = {
   USER_QUERY: ["User Name", "Query", "Context"],
   // Registration has its own structured fields below, so no free-form suggestions.
   REGISTRATION_ONBOARDING: [],
+  CUSTOMER_ACQUISITION: [],
 };
 
 /* ------------------------------------------------------------------ */
