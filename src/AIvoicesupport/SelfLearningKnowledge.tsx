@@ -13,6 +13,8 @@ import {
   Flex,
   ConfigProvider,
   Typography,
+  Spin,
+  Pagination,
 } from "antd";
 import type { ModalProps, ThemeConfig } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -65,26 +67,26 @@ const compactText = (value?: string | null, limit = 80) => {
 const KNOWLEDGE_THEME: ThemeConfig = {
   components: {
     Button: {
-      colorPrimary: "#946b08",
-      colorPrimaryHover: "#805b06",
-      colorPrimaryActive: "#654506",
+      colorPrimary: "#2563eb",
+      colorPrimaryHover: "#1d4ed8",
+      colorPrimaryActive: "#1e40af",
       colorError: "#be123c",
       colorErrorHover: "#9f1239",
       colorErrorBg: "#fff5f6",
       colorErrorBgHover: "#ffe4e9",
       controlHeight: 38,
       controlHeightSM: 32,
-      borderRadius: 9,
+      borderRadius: 8,
       fontWeight: 600,
-      primaryShadow: "0 2px 4px rgb(148 107 8 / 14%)",
+      primaryShadow: "0 1px 2px rgb(15 23 42 / 12%)",
       defaultBg: "#ffffff",
       defaultColor: "#475569",
       defaultBorderColor: "#e2e8f0",
     },
     Table: {
-      headerBg: "#fffbeb",
-      headerColor: "#1e293b",
-      rowHoverBg: "#fffbeb",
+      headerBg: "#eff4ff",
+      headerColor: "#1e3a8a",
+      rowHoverBg: "#f0f5ff",
       cellFontSizeSM: 13,
       cellPaddingBlockSM: 8,
       cellPaddingInlineSM: 8,
@@ -93,9 +95,8 @@ const KNOWLEDGE_THEME: ThemeConfig = {
 };
 
 const COPY_CLASSES = "min-w-0 max-w-full whitespace-pre-wrap break-normal [overflow-wrap:anywhere] leading-[1.65]";
-const ROW_CLASSES = "flex min-w-0 flex-wrap items-center justify-between gap-4";
 const ACTION_BUTTON_CLASSES = "min-w-0 max-w-full flex-1 !h-8 !gap-1 !px-2 !text-xs [&_.anticon]:shrink-0 [&_.anticon]:!text-[13px]";
-const TABLE_CLASSES = "knowledge-table min-w-0 max-w-full [&_.ant-table-cell]:!align-middle [&_.ant-table-cell]:!overflow-hidden [&_.ant-table-cell]:!whitespace-nowrap [&_.ant-table-cell]:!text-[13px] [&_.ant-table-cell]:!leading-5";
+const TABLE_CLASSES = "knowledge-table min-w-0 max-w-full [&_.ant-table-thead_th]:!text-[11px] [&_.ant-table-thead_th]:!uppercase [&_.ant-table-thead_th]:!tracking-wider [&_.ant-table-thead_th]:!font-semibold [&_.ant-table-cell]:!align-middle [&_.ant-table-cell]:!overflow-hidden [&_.ant-table-cell]:!whitespace-nowrap [&_.ant-table-cell]:!text-[13px] [&_.ant-table-cell]:!leading-5 [&_.ant-table-tbody_tr:nth-child(even)_td]:!bg-slate-50/40";
 const TABS_CLASSES = [
   "knowledge-tabs min-w-0 max-w-full",
   "[&_.ant-tabs-content-holder]:min-w-0 [&_.ant-tabs-tabpane]:min-w-0 [&_.ant-tabs-tabpane]:max-w-full",
@@ -149,6 +150,8 @@ export const SelfLearningKnowledge: React.FC = () => {
   const [searchFilter, setSearchFilter] = useState<string>("");
   const [usageSort, setUsageSort] = useState<"ascend" | "descend" | null>(null);
   const [viewingDetails, setViewingDetails] = useState<KnowledgeDetails | null>(null);
+  const [gapsMobilePage, setGapsMobilePage] = useState<number>(1);
+  const [entriesMobilePage, setEntriesMobilePage] = useState<number>(1);
 
   // Modal 1: Review & Edit Answer Before Approving
   const [reviewModalVisible, setReviewModalVisible] = useState<boolean>(false);
@@ -207,9 +210,15 @@ export const SelfLearningKnowledge: React.FC = () => {
   };
 
   useEffect(() => {
+    setGapsMobilePage(1);
+    setEntriesMobilePage(1);
     fetchGaps();
     fetchEntries();
   }, [selectedPlatform]);
+
+  useEffect(() => {
+    setEntriesMobilePage(1);
+  }, [searchFilter, usageSort]);
 
   // Open Review & Edit Modal
   const openReviewModal = (gap: CustomerKnowledgeGap) => {
@@ -434,14 +443,20 @@ export const SelfLearningKnowledge: React.FC = () => {
     </Flex>
   );
 
-  const renderPlatform = (platform: string) => (
-    <Tag color="gold" className="!m-0 !inline-block max-w-full truncate !rounded-full !px-2 !text-[11px]">
-      {compactText(platform, 30)}
-    </Tag>
-  );
+  const renderPlatform = (platform: string) => {
+    const label =
+      PLATFORM_LABELS[(platform || "TVRADHAKRISHNA").toUpperCase() as keyof typeof PLATFORM_LABELS] ||
+      platform ||
+      "TV Radha Krishna";
+    return (
+      <span className="inline-flex items-center whitespace-nowrap max-w-full truncate rounded-md px-2.5 py-0.5 text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+        {compactText(label, 30)}
+      </span>
+    );
+  };
 
   const gapColumns: ColumnsType<CustomerKnowledgeGap> = [
-    { title: "Platform", dataIndex: "platform", width: 130, ellipsis: { showTitle: false },
+    { title: "Platform", dataIndex: "platform", width: 155, ellipsis: { showTitle: false },
       render: (platform: string) => renderPlatform(platform || "TVRADHAKRISHNA") },
     { title: "Caller question", key: "question", width: 260, ellipsis: { showTitle: false },
       render: (_, record) => renderCellPreview(record.rawCallerQuestion, { kind: "gap", record }, "View full question") },
@@ -455,7 +470,7 @@ export const SelfLearningKnowledge: React.FC = () => {
   const entryColumns: ColumnsType<DynamicKnowledgeEntry> = [
     { title: "Topic", dataIndex: "intentKey", width: 160, ellipsis: { showTitle: false },
       render: (topic: string) => <span className="block truncate font-mono text-xs font-semibold">{compactText(topic, 40)}</span> },
-    { title: "Platform", dataIndex: "platform", width: 130, ellipsis: { showTitle: false },
+    { title: "Platform", dataIndex: "platform", width: 155, ellipsis: { showTitle: false },
       render: (platform: string) => renderPlatform(platform) },
     { title: "Keywords", dataIndex: "queryMatchPatterns", width: 180, ellipsis: { showTitle: false },
       render: (keywords: string) => <span className="block truncate">{compactText(keywords, 60)}</span> },
@@ -470,81 +485,95 @@ export const SelfLearningKnowledge: React.FC = () => {
       render: (_, record) => renderEntryActions(record) },
   ];
 
+  const mobileGaps = gaps.slice((gapsMobilePage - 1) * 10, gapsMobilePage * 10);
+  const mobileEntries = filteredEntries.slice(
+    (entriesMobilePage - 1) * 10,
+    entriesMobilePage * 10,
+  );
+
   return (
     <ConfigProvider theme={KNOWLEDGE_THEME}>
     <VoiceAdminLayout activeKey="selflearning">
-      <div className="self-learning-knowledge min-w-0 [container-type:inline-size] [overflow-wrap:anywhere]">
-      {/* ── Intro Hero (Standard Light Gradient Theme) ─────────────────────── */}
-      <div className="bg-gradient-to-r from-amber-50 via-white to-white rounded-lg p-4 sm:p-6 mb-4 sm:mb-6 border border-gray-100 shadow-sm">
-        <div className={ROW_CLASSES}>
-          <div className="flex min-w-0 flex-[1_1_340px] items-start gap-3">
-            <div className="p-2.5 bg-gradient-to-br from-amber-100 to-amber-200 rounded-lg shadow-sm shrink-0">
-              <RiRobot2Line className="text-[#b8860b] text-xl" />
+      <div className="self-learning-knowledge min-w-0">
+      {/* ── Executive Page Header ───────────────────────────────────────────── */}
+      <div className="relative overflow-hidden bg-gradient-to-r from-[#0f172a] via-[#172554] to-[#1e3a8a] rounded-xl p-5 sm:p-6 mb-4 sm:mb-6 border border-blue-900/50 shadow-md text-white">
+        <div className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 rounded-full bg-blue-400/15 blur-3xl" />
+        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3.5">
+            <div className="p-3 bg-white/10 border border-white/15 text-sky-300 rounded-xl shrink-0">
+              <RiRobot2Line className="text-xl" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-slate-900">
-                Self-Learning Knowledge
-              </h2>
-              <p className="text-slate-500 text-xs mt-0.5 leading-relaxed">
-                Review unanswered caller questions and manage verified answers for live AI calls
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base sm:text-xl font-semibold text-white tracking-tight">
+                  Self-Learning Knowledge Hub
+                </h2>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-500/25 text-sky-200 border border-sky-400/30">
+                  English &amp; Telugu
+                </span>
+              </div>
+              <p className="text-blue-100/80 text-xs mt-1 leading-relaxed">
+                Review unanswered caller inquiries and publish verified answers directly to Priya's live voice calls
               </p>
             </div>
           </div>
 
           {/* KPI Summary Cards */}
-          <div className="grid min-w-0 max-w-[320px] flex-[1_1_240px] grid-cols-2 gap-3">
-            <div className="text-center bg-gradient-to-br from-amber-50 to-white border border-amber-100 rounded-lg px-3 sm:px-5 py-2.5 sm:py-3 min-w-0">
-              <div className="text-xl sm:text-2xl font-semibold text-slate-900">
+          <div className="grid w-full sm:w-auto sm:min-w-[260px] lg:max-w-[320px] grid-cols-2 gap-3 shrink-0">
+            <div className="text-center bg-white/10 backdrop-blur-md border border-amber-300/30 rounded-xl px-3 sm:px-5 py-2.5 sm:py-3 min-w-0">
+              <div className="text-xl sm:text-2xl font-bold text-amber-300 tabular-nums">
                 {gaps.length}
               </div>
-              <div className="text-slate-500 text-xs mt-0.5">Pending Review</div>
+              <div className="text-slate-200 text-xs mt-0.5 font-medium">Pending Review</div>
             </div>
-            <div className="text-center bg-gradient-to-br from-amber-50 to-white border border-amber-100 rounded-lg px-3 sm:px-5 py-2.5 sm:py-3 min-w-0">
-              <div className="text-xl sm:text-2xl font-semibold text-slate-900">
+            <div className="text-center bg-white/10 backdrop-blur-md border border-emerald-300/30 rounded-xl px-3 sm:px-5 py-2.5 sm:py-3 min-w-0">
+              <div className="text-xl sm:text-2xl font-bold text-emerald-300 tabular-nums">
                 {entries.length}
               </div>
-              <div className="text-slate-500 text-xs mt-0.5">Active Facts</div>
+              <div className="text-slate-200 text-xs mt-0.5 font-medium">Active Facts</div>
             </div>
           </div>
         </div>
       </div>
 
       {/* ── Filter & Action Bar ────────────────────────────────────────────── */}
-      <div className={`${ROW_CLASSES} mb-4 rounded-lg border border-gray-200 bg-white p-3 shadow-sm sm:mb-6 sm:p-4`}>
-        <div className="flex min-w-0 flex-[1_1_340px] flex-wrap items-center gap-3 [@container(max-width:560px)]:grid [@container(max-width:560px)]:grid-cols-[minmax(0,1fr)_auto] [@container(max-width:560px)]:basis-full">
-          <span className="text-xs font-medium text-slate-600 [@container(max-width:560px)]:col-span-full">Platform:</span>
-          <Select
-            value={selectedPlatform}
-            onChange={setSelectedPlatform}
-            className="min-w-0 max-w-[240px] flex-[1_1_140px] [@container(max-width:560px)]:w-full [@container(max-width:560px)]:max-w-none"
-            aria-label="Filter by platform"
-            options={[
-              { value: "ALL", label: "All Platforms" },
-              ...PLATFORMS.map((p) => ({
-                value: p,
-                label: PLATFORM_LABELS[p] || p,
-              })),
-            ]}
-          />
-          <Button
-            icon={<RiRefreshLine />}
-            onClick={() => {
-              fetchGaps();
-              fetchEntries();
-            }}
-            className="text-xs"
-          >
-            Refresh
-          </Button>
+      <div className="mb-4 sm:mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 min-w-0">
+          <span className="text-xs font-medium text-slate-600 shrink-0">Platform:</span>
+          <div className="flex items-center gap-2 w-full sm:w-auto flex-1 min-w-0">
+            <Select
+              value={selectedPlatform}
+              onChange={setSelectedPlatform}
+              className="min-w-[160px] flex-1 sm:max-w-[240px]"
+              aria-label="Filter by platform"
+              options={[
+                { value: "ALL", label: "All Platforms" },
+                ...PLATFORMS.map((p) => ({
+                  value: p,
+                  label: PLATFORM_LABELS[p] || p,
+                })),
+              ]}
+            />
+            <Button
+              icon={<RiRefreshLine />}
+              onClick={() => {
+                fetchGaps();
+                fetchEntries();
+              }}
+              className="text-xs shrink-0"
+            >
+              Refresh
+            </Button>
+          </div>
         </div>
 
         {/* Accessible Add New Answer Button */}
-        <div className="min-w-0 max-w-full [@container(max-width:560px)]:w-full">
+        <div className="w-full lg:w-auto shrink-0">
           <Button
             type="primary"
             icon={<RiAddLine />}
             onClick={() => setCreateModalVisible(true)}
-            className="[@container(max-width:560px)]:w-full"
+            className="w-full lg:w-auto"
           >
             Teach AI a New Answer
           </Button>
@@ -552,7 +581,7 @@ export const SelfLearningKnowledge: React.FC = () => {
       </div>
 
       {/* ── Knowledge tables ──────────────────────────────────────────────── */}
-      <div className="min-w-0 max-w-full rounded-lg border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
+      <div className="min-w-0 max-w-full rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-4">
         <Tabs
           className={TABS_CLASSES}
           activeKey={activeTab}
@@ -568,7 +597,7 @@ export const SelfLearningKnowledge: React.FC = () => {
               children: (
                 <div className="pt-2">
                   {gaps.length === 0 && !gapsLoading ? (
-                    <div className="bg-white rounded-lg border border-gray-100 p-8 sm:p-12 text-center">
+                    <div className="bg-white rounded-lg border border-gray-100 p-6 sm:p-12 text-center">
                       <RiCheckboxCircleLine className="text-4xl text-amber-300 mx-auto mb-2" />
                       <p className="text-slate-600 text-sm font-medium mb-1">
                         All caught up! Zero pending questions.
@@ -585,22 +614,89 @@ export const SelfLearningKnowledge: React.FC = () => {
                       </Button>
                     </div>
                   ) : (
-                    <div className="min-w-0 max-w-full">
-                    <p className="mb-2 text-xs text-slate-500 [@container(min-width:1000px)]:hidden">
-                      Scroll horizontally to see all columns.
-                    </p>
-                    <Table<CustomerKnowledgeGap>
-                      rowKey="id"
-                      size="small"
-                      loading={gapsLoading}
-                      columns={gapColumns}
-                      dataSource={gaps}
-                      tableLayout="fixed"
-                      scroll={{ x: 960 }}
-                      pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true, responsive: true, showLessItems: true }}
-                      className={TABLE_CLASSES}
-                    />
-                    </div>
+                    <>
+                      {/* Tablet & Desktop Table */}
+                      <div className="hidden md:block min-w-0 max-w-full voice-scroll-light">
+                        <p className="mb-2 text-xs text-slate-500 lg:hidden">
+                          Scroll horizontally to see all columns.
+                        </p>
+                        <Table<CustomerKnowledgeGap>
+                          rowKey="id"
+                          size="small"
+                          loading={gapsLoading}
+                          columns={gapColumns}
+                          dataSource={gaps}
+                          tableLayout="fixed"
+                          scroll={{ x: 960 }}
+                          pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true, responsive: true, showLessItems: true }}
+                          className={TABLE_CLASSES}
+                        />
+                      </div>
+
+                      {/* Mobile Cards */}
+                      <div className="md:hidden">
+                        <Spin spinning={gapsLoading}>
+                          <div className="flex flex-col gap-3">
+                            {mobileGaps.map((record) => (
+                              <div
+                                key={record.id}
+                                className="rounded-xl border border-slate-200/80 p-3.5 space-y-2.5 bg-white shadow-sm hover:border-amber-200/80 transition-colors"
+                              >
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  {renderPlatform(record.platform || "TVRADHAKRISHNA")}
+                                  <span className="text-[11px] font-medium text-slate-500">
+                                    Asked {record.occurrenceCount || 1}×
+                                  </span>
+                                </div>
+
+                                <div>
+                                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-0.5">
+                                    Caller Question
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewingDetails({ kind: "gap", record })}
+                                    className="text-left text-xs font-medium text-slate-900 hover:text-blue-600 break-words w-full"
+                                  >
+                                    {compactText(record.rawCallerQuestion, 140)}
+                                  </button>
+                                </div>
+
+                                <div className="bg-slate-50 rounded-md p-2.5 border border-slate-200/80">
+                                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-0.5">
+                                    Suggested Answer
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewingDetails({ kind: "gap", record })}
+                                    className="text-left text-xs text-slate-700 hover:text-blue-600 break-words w-full"
+                                  >
+                                    {compactText(record.suggestedAnswer, 140)}
+                                  </button>
+                                </div>
+
+                                <div className="pt-1">
+                                  {renderGapActions(record)}
+                                </div>
+                              </div>
+                            ))}
+
+                            {gaps.length > 10 && (
+                              <div className="flex justify-center pt-1">
+                                <Pagination
+                                  size="small"
+                                  current={gapsMobilePage}
+                                  total={gaps.length}
+                                  pageSize={10}
+                                  onChange={setGapsMobilePage}
+                                  showSizeChanger={false}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </Spin>
+                      </div>
+                    </>
                   )}
                 </div>
               ),
@@ -614,21 +710,20 @@ export const SelfLearningKnowledge: React.FC = () => {
               ),
               children: (
                 <div className="pt-2 flex flex-col gap-3">
-                  <div className={ROW_CLASSES}>
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                     <span className="text-xs text-slate-500">
                       Live verified answers spoken during calls
                     </span>
-                    <div className="flex min-w-0 max-w-full flex-[1_1_320px] flex-wrap justify-end gap-2 [@container(max-width:560px)]:w-full [@container(max-width:560px)]:max-w-none">
-                    <Input
-                      prefix={<RiSearchLine className="text-gray-400" />}
-                      placeholder="Search knowledge by topic or words..."
-                      value={searchFilter}
-                      onChange={(e) => setSearchFilter(e.target.value)}
-                      className="min-w-0 max-w-[360px] flex-[1_1_240px] [@container(max-width:560px)]:w-full [@container(max-width:560px)]:max-w-none max-sm:[&_input]:!text-base"
-                      aria-label="Search knowledge"
-                      allowClear
-                    />
-                    <div className="min-w-0 max-w-[200px] flex-[1_1_160px] [@container(max-width:560px)]:w-full [@container(max-width:560px)]:max-w-none">
+                    <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+                      <Input
+                        prefix={<RiSearchLine className="text-gray-400" />}
+                        placeholder="Search knowledge by topic or words..."
+                        value={searchFilter}
+                        onChange={(e) => setSearchFilter(e.target.value)}
+                        className="w-full sm:w-[260px] max-sm:[&_input]:!text-base"
+                        aria-label="Search knowledge"
+                        allowClear
+                      />
                       <Select<"default" | "ascend" | "descend">
                         aria-label="Sort knowledge by usage"
                         value={usageSort || "default"}
@@ -638,28 +733,110 @@ export const SelfLearningKnowledge: React.FC = () => {
                           { value: "descend", label: "Most used first" },
                           { value: "ascend", label: "Least used first" },
                         ]}
-                        className="w-full"
+                        className="w-full sm:w-[170px]"
                       />
                     </div>
-                    </div>
                   </div>
-                  <div className="min-w-0 max-w-full">
-                  <p className="mb-2 text-xs text-slate-500 [@container(min-width:1000px)]:hidden">
-                    Scroll horizontally to see all columns.
-                  </p>
-                  <Table<DynamicKnowledgeEntry>
-                    rowKey="id"
-                    size="small"
-                    loading={entriesLoading}
-                    columns={entryColumns}
-                    dataSource={filteredEntries}
-                    tableLayout="fixed"
-                    scroll={{ x: 960 }}
-                    onChange={(_, __, sorter) => setUsageSort(Array.isArray(sorter) ? null : sorter.order || null)}
-                    pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true, responsive: true, showLessItems: true }}
-                    locale={{ emptyText: "No matching knowledge entries" }}
-                    className={TABLE_CLASSES}
-                  />
+
+                  {/* Tablet & Desktop Table */}
+                  <div className="hidden md:block min-w-0 max-w-full voice-scroll-light">
+                    <p className="mb-2 text-xs text-slate-500 lg:hidden">
+                      Scroll horizontally to see all columns.
+                    </p>
+                    <Table<DynamicKnowledgeEntry>
+                      rowKey="id"
+                      size="small"
+                      loading={entriesLoading}
+                      columns={entryColumns}
+                      dataSource={filteredEntries}
+                      tableLayout="fixed"
+                      scroll={{ x: 960 }}
+                      onChange={(_, __, sorter) => setUsageSort(Array.isArray(sorter) ? null : sorter.order || null)}
+                      pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true, responsive: true, showLessItems: true }}
+                      locale={{ emptyText: "No matching knowledge entries" }}
+                      className={TABLE_CLASSES}
+                    />
+                  </div>
+
+                  {/* Mobile Cards */}
+                  <div className="md:hidden">
+                    <Spin spinning={entriesLoading}>
+                      {filteredEntries.length === 0 ? (
+                        <div className="p-6 text-center text-slate-400 text-sm border border-gray-100 rounded-lg">
+                          No matching knowledge entries
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-3">
+                          {mobileEntries.map((entry) => (
+                            <div
+                              key={entry.id}
+                              className="rounded-xl border border-slate-200/80 p-3.5 space-y-2.5 bg-white shadow-sm hover:border-amber-200/80 transition-colors"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="font-mono text-xs font-semibold text-slate-900 break-all">
+                                  {entry.intentKey}
+                                </span>
+                                <Tag
+                                  color={entry.active !== false ? "gold" : undefined}
+                                  className="!m-0 !rounded-full !px-2 !text-[11px] shrink-0"
+                                >
+                                  {entry.active !== false ? "Active" : "Paused"}
+                                </Tag>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                {renderPlatform(entry.platform)}
+                                <span className="text-[11px] text-slate-500">
+                                  Calls: <strong className="text-slate-700">{entry.usageCount || 0}</strong>
+                                </span>
+                              </div>
+
+                              {entry.queryMatchPatterns && (
+                                <div className="text-xs text-slate-600 break-words">
+                                  <span className="font-medium text-slate-500">Keywords: </span>
+                                  {compactText(entry.queryMatchPatterns, 100)}
+                                </div>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => setViewingDetails({ kind: "entry", record: entry })}
+                                className="w-full text-left bg-slate-50 rounded-md p-2.5 border border-slate-200/80 hover:border-blue-300 transition-colors"
+                              >
+                                <div className="flex items-center justify-between gap-2 mb-0.5">
+                                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                                    Verified Answer
+                                  </span>
+                                  <span className="text-[11px] text-blue-600 inline-flex items-center gap-1 font-medium">
+                                    <EyeOutlined /> View
+                                  </span>
+                                </div>
+                                <div className="text-xs text-slate-700 break-words">
+                                  {compactText(entry.verifiedAnswer || entry.teluguAnswer, 140)}
+                                </div>
+                              </button>
+
+                              <div className="pt-1">
+                                {renderEntryActions(entry)}
+                              </div>
+                            </div>
+                          ))}
+
+                          {filteredEntries.length > 10 && (
+                            <div className="flex justify-center pt-1">
+                              <Pagination
+                                size="small"
+                                current={entriesMobilePage}
+                                total={filteredEntries.length}
+                                pageSize={10}
+                                onChange={setEntriesMobilePage}
+                                showSizeChanger={false}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </Spin>
                   </div>
                 </div>
               ),

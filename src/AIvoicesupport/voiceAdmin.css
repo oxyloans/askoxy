@@ -1,0 +1,71 @@
+/* Scoped sleek scrollbars for the AI Voice Support admin pages & modals */
+
+.voice-scroll-dark {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.voice-scroll-dark::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.voice-scroll-dark::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.voice-scroll-dark::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 9999px;
+}
+
+.voice-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background: rgba(96, 165, 250, 0.65);
+}
+
+.voice-scroll-dark::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.voice-scroll-light,
+.voice-scroll-light .ant-table-content,
+.voice-scroll-light .ant-table-body {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.voice-scroll-light::-webkit-scrollbar,
+.voice-scroll-light .ant-table-content::-webkit-scrollbar,
+.voice-scroll-light .ant-table-body::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.voice-scroll-light::-webkit-scrollbar-track,
+.voice-scroll-light .ant-table-content::-webkit-scrollbar-track,
+.voice-scroll-light .ant-table-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.voice-scroll-light::-webkit-scrollbar-thumb,
+.voice-scroll-light .ant-table-content::-webkit-scrollbar-thumb,
+.voice-scroll-light .ant-table-body::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.voice-scroll-light::-webkit-scrollbar-thumb:hover,
+.voice-scroll-light .ant-table-content::-webkit-scrollbar-thumb:hover,
+.voice-scroll-light .ant-table-body::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.voice-scroll-light::-webkit-scrollbar-button,
+.voice-scroll-light .ant-table-content::-webkit-scrollbar-button,
+.voice-scroll-light .ant-table-body::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}

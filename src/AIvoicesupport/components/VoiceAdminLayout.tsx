@@ -10,6 +10,7 @@ import {
   getAdminAccessToken,
   getAdminRefreshToken,
 } from "../../utils/cookieUtils";
+import "../voiceAdmin.css";
 
 const VALID_PRIMARY_TYPE = "HELPDESKSUPERADMIN";
 
@@ -50,9 +51,9 @@ const VoiceAdminLayout: React.FC<VoiceAdminLayoutProps> = ({
   }, [navigate]);
 
   return (
-    <div className="h-screen flex bg-[#f4f5f7] overflow-hidden">
+    <div className="h-screen supports-[height:100dvh]:h-[100dvh] flex bg-[#eef2f7] overflow-hidden">
       {/* Fixed Sidebar */}
-      <div className="hidden md:flex h-full shrink-0">
+      <div className="hidden lg:flex h-full shrink-0">
         <VoiceAdminSidebar
           activeKey={activeKey}
           collapsed={collapsed}
@@ -64,8 +65,8 @@ const VoiceAdminLayout: React.FC<VoiceAdminLayoutProps> = ({
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <VoiceAdminMobileNav activeKey={activeKey} />
 
-        <main className="flex-1 overflow-y-auto">
-          <div className="max-w-[1200px] mx-auto p-4 md:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden voice-scroll-light">
+          <div className="max-w-[1200px] min-w-0 mx-auto px-3 py-4 sm:p-5 md:p-6 lg:p-8">
             {children}
           </div>
         </main>

@@ -12,6 +12,7 @@ import {
 import { adminApi as axios } from "../utils/axiosInstances";
 import { useNavigate, Link } from "react-router-dom";
 import { MailOutlined, LockOutlined, LoginOutlined } from "@ant-design/icons";
+import { RiRobot2Line } from "react-icons/ri";
 import BASE_URL from "../Config";
 import {
   setAdminAccessToken,
@@ -131,21 +132,31 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-r from-blue-50 to-indigo-100 p-4">
+    <div className="relative flex flex-col items-center justify-center min-h-screen supports-[height:100dvh]:min-h-[100dvh] bg-[#0f172a] px-3 py-6 sm:p-6 overflow-hidden">
+      <div className="pointer-events-none absolute -top-32 -right-32 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-slate-700/20 blur-3xl" />
+
       <Card
-        className="w-full max-w-md shadow-xl rounded-lg overflow-hidden border-0"
-        bodyStyle={{ padding: "2rem" }}
+        className="relative w-full max-w-md shadow-2xl rounded-2xl overflow-hidden border border-slate-200 bg-white [&_.ant-card-body]:!p-0"
       >
+        <div className="h-1.5 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-500" />
+        <div className="p-5 sm:p-8">
         <div className="text-center mb-6">
-          <Title level={3} className="font-medium text-gray-700 m-0">
-            LOGIN
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-[#0f172a] to-[#1e3a8a] border border-blue-900/50 shadow-sm mb-3">
+            <RiRobot2Line className="text-sky-300 text-2xl" />
+          </div>
+          <Title level={3} className="!font-semibold !text-slate-900 !m-0 !text-xl sm:!text-2xl tracking-tight">
+            AI Voice Control Center
           </Title>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1 mb-0">
+            Enterprise Voice Operations · <span className="font-semibold text-blue-600">Priya AI</span>
+          </p>
         </div>
 
         <Form layout="vertical" size="large" onFinish={handleLogin}>
           <Form.Item
             label={
-              <span className="text-gray-700 font-medium">Email Address</span>
+              <span className="text-slate-700 font-medium text-sm">Email Address</span>
             }
             name="email"
             rules={[
@@ -158,27 +169,27 @@ const Login: React.FC = () => {
             className="mb-4"
           >
             <Input
-              prefix={<MailOutlined className="text-gray-400 mr-2" />}
+              prefix={<MailOutlined className="text-slate-400 mr-1.5" />}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
-              className="rounded-md"
+              className="rounded-lg"
             />
           </Form.Item>
 
           <Form.Item
-            label={<span className="text-gray-700 font-medium">Password</span>}
+            label={<span className="text-slate-700 font-medium text-sm">Password</span>}
             name="password"
             rules={[{ required: true, message: "Please enter your password" }]}
             className="mb-6"
           >
             <Input.Password
-              prefix={<LockOutlined className="text-gray-400 mr-2" />}
+              prefix={<LockOutlined className="text-slate-400 mr-1.5" />}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="rounded-md"
+              className="rounded-lg"
             />
           </Form.Item>
 
@@ -188,9 +199,9 @@ const Login: React.FC = () => {
               htmlType="submit"
               loading={loading}
               icon={<LoginOutlined />}
-              className="w-full h-10 rounded-md font-medium shadow-md bg-blue-600 hover:bg-blue-500"
+              className="w-full h-11 rounded-lg font-semibold shadow-sm !border-none text-white !bg-gradient-to-r !from-blue-600 !to-indigo-600 hover:!from-blue-700 hover:!to-indigo-700"
             >
-              Login
+              Sign In
             </Button>
           </Form.Item>
 
@@ -199,26 +210,27 @@ const Login: React.FC = () => {
               message={error}
               type="error"
               showIcon
-              className="mt-4 rounded-md"
+              className="mt-4 rounded-lg"
             />
           )}
 
-          <Divider className="my-6">
-            <Text className="text-gray-400">OR</Text>
+          <Divider className="my-5">
+            <Text className="text-slate-400 text-xs">OR</Text>
           </Divider>
 
-          <div className="text-center">
-            <Text className="text-gray-600">Don't have an account?</Text>
+          <div className="text-center flex flex-wrap items-center justify-center gap-1">
+            <Text className="text-slate-600 text-sm">Don't have an account?</Text>
             <Link to="/adminRegister">
               <Button
                 type="link"
-                className="font-medium text-blue-600 hover:text-blue-500"
+                className="font-semibold text-blue-600 hover:text-blue-700 !px-1"
               >
                 Create Account
               </Button>
             </Link>
           </div>
         </Form>
+        </div>
       </Card>
     </div>
   );
