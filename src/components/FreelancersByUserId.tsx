@@ -703,14 +703,6 @@ const FreelancersByUserId: React.FC = () => {
                     ✓ New resume ready to save
                   </Text>
                 )}
-                {!newResumeUrl && updateRecord?.resumeUrl && (
-                  <Text
-                    type="secondary"
-                    style={{ fontSize: 12, display: "block", marginTop: 4 }}
-                  >
-                    Current: {updateRecord.resumeUrl.split("/").pop()}
-                  </Text>
-                )}
               </Form.Item>
             </Col>
           </Row>

@@ -556,8 +556,258 @@ const SearchMain: React.FC = () => {
     );
   }
 
+  const renderProductCard = (product: Product) => {
+    if (!isValidNumber(product.itemPrice) || !isValidNumber(product.itemMrp)) {
+      return null;
+    }
+
+    const discount = calculateDiscount(product.itemMrp, product.itemPrice);
+    const showWeight = isValidNumber(product.weight);
+    const unitDisplay = isValidText(product.units) ? product.units : "";
+    const showCoins = isValidNumber(product.bmvCoins);
+    const availableQty =
+      product.quantity === null || product.quantity === undefined
+        ? null
+        : Number(product.quantity);
+    const isOutOfStock = availableQty !== null && availableQty <= 0;
+
+    return (
+      <div key={product.itemId} className="search-grid-item">
+        <Badge.Ribbon
+          text={isOutOfStock ? "OUT OF STOCK" : `${discount}% Off`}
+          color={isOutOfStock ? "#dc2626" : "#10b981"}
+          style={{
+            display: discount > 0 || isOutOfStock ? "block" : "none",
+            fontSize: 12,
+            fontWeight: 600,
+            color: "#fff",
+          }}
+        >
+          <Card
+            hoverable
+            onClick={() => handleItemClick(product)}
+            className="search-product-card"
+            style={{
+              height: "100%",
+              borderRadius: 12,
+              boxShadow: "0 4px 10px rgba(0,0,0,0.08)",
+              transition: "all 0.3s ease",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+            }}
+            bodyStyle={{
+              display: "flex",
+              flexDirection: "column",
+              padding: 16,
+              height: "100%",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = "translateY(-4px)";
+              e.currentTarget.style.boxShadow =
+                "0 8px 16px rgba(92, 51, 145, 0.15)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = "translateY(0)";
+              e.currentTarget.style.boxShadow =
+                "0 2px 8px rgba(0, 0, 0, 0.08)";
+            }}
+          >
+            <div className="search-product-img-box">
+              {isValidImageUrl(product.itemImage) ? (
+                <Image
+                  src={resolveAskoxyUrl(product.itemImage)}
+                  alt={product.itemName}
+                  height={160}
+                  width="100%"
+                  preview={false}
+                  style={{
+                    objectFit: "contain",
+                    borderRadius: 10,
+                    opacity: isOutOfStock ? 0.65 : 1,
+                  }}
+                  fallback=""
+                />
+              ) : (
+                <div style={{ color: "#999", fontSize: 12 }}>No Image</div>
+              )}
+            </div>
+
+            <div
+              style={{
+                flexGrow: 1,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+              }}
+            >
+              <div>
+                {isValidText(product.itemName) ? (
+                  <Title
+                    level={5}
+                    ellipsis={{ rows: 2 }}
+                    className="!text-[13px] sm:!text-[15px] !leading-snug !mb-1.5 sm:!mb-2 min-h-[36px] sm:min-h-[42px]"
+                    style={{
+                      fontWeight: 600,
+                      color: "#1a1a1a",
+                    }}
+                  >
+                    {product.itemName}
+                  </Title>
+                ) : (
+                  <Title level={5} style={{ marginBottom: 8 }}>
+                    Item
+                  </Title>
+                )}
+
+                <div className="flex items-center justify-between gap-1 min-h-[1.25rem] sm:min-h-[1.5rem] mb-1.5 sm:mb-2">
+                  {showWeight ? (
+                    <Text
+                      type="secondary"
+                      className="!text-[11px] sm:!text-[13px]"
+                      style={{ color: "#666" }}
+                    >
+                      Weight: {product.weight}
+                      {unitDisplay ? ` ${unitDisplay}` : ""}
+                    </Text>
+                  ) : (
+                    <span />
+                  )}
+                </div>
+
+                {showCoins && (
+                  <Tag
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #fff4e6 0%, #ffe7ba 100%)",
+                      color: "#d46b08",
+                      border: "1px solid #ffd591",
+                      fontWeight: 600,
+                      fontSize: 11,
+                      padding: "2px 8px",
+                      marginBottom: 8,
+                      display: "inline-block",
+                    }}
+                  >
+                    Earn {product.bmvCoins} BMVCOINS
+                  </Tag>
+                )}
+
+                <div className="mb-2.5 sm:mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <Text
+                    strong
+                    className="!text-[17px] sm:!text-[22px]"
+                    style={{ color: "#1a1a1a", fontWeight: 700 }}
+                  >
+                    ₹{Number(product.itemPrice).toLocaleString()}
+                  </Text>
+                  <Text
+                    delete
+                    type="secondary"
+                    className="!text-[12px] sm:!text-[14px]"
+                    style={{ color: "#999" }}
+                  >
+                    ₹{Number(product.itemMrp).toLocaleString()}
+                  </Text>
+                </div>
+              </div>
+
+              <div onClick={(e) => e.stopPropagation()}>
+                {isOutOfStock ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full py-1.5 sm:py-2 px-2 rounded-lg border border-red-200 bg-red-50 text-red-600 text-[11px] sm:text-xs font-semibold cursor-not-allowed text-center"
+                  >
+                    Out of Stock
+                  </button>
+                ) : isItemUserAdded(product.itemId) ? (
+                  <div className="grid grid-cols-2 gap-1.5 items-center">
+                    <div className="flex items-center justify-between bg-purple-50 rounded-lg p-0.5 sm:p-1 border border-purple-200">
+                      <button
+                        type="button"
+                        className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-white rounded shadow-2xs text-purple-700 font-bold text-xs cursor-pointer border-none"
+                        onClick={() => handleQuantityChange(product, false)}
+                        disabled={loadingItems.items[product.itemId]}
+                      >
+                        {loadingItems.items[product.itemId] ? (
+                          <Loader2 className="animate-spin" size={12} />
+                        ) : (
+                          "-"
+                        )}
+                      </button>
+
+                      <span className="font-bold text-xs text-purple-800 px-1">
+                        {cartItems[product.itemId] || 0}
+                      </span>
+
+                      <button
+                        type="button"
+                        className={`w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-white rounded shadow-2xs text-purple-700 font-bold text-xs cursor-pointer border-none ${
+                          availableQty !== null &&
+                          (cartItems[product.itemId] || 0) >= availableQty
+                            ? "opacity-50 cursor-not-allowed"
+                            : ""
+                        }`}
+                        onClick={() => handleQuantityChange(product, true)}
+                        disabled={
+                          availableQty !== null &&
+                          (cartItems[product.itemId] || 0) >= availableQty
+                        }
+                      >
+                        {loadingItems.items[product.itemId] ? (
+                          <Loader2 className="animate-spin" size={12} />
+                        ) : (
+                          "+"
+                        )}
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="ab-06__btn ab-06__btn--buynow w-full py-1.5 sm:py-2 px-1 text-[11px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none"
+                      onClick={() => handleBuyNow(product)}
+                    >
+                      <span>Buy Now</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      className="ab-06__btn ab-06__btn--cart w-full py-1.5 sm:py-2 px-1 text-[10px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none"
+                      onClick={() => handleAddToCart(product)}
+                      disabled={loadingItems.items[product.itemId]}
+                    >
+                      <span>
+                        {loadingItems.items[product.itemId] ? (
+                          <Loader2 className="animate-spin inline-block" size={12} />
+                        ) : (
+                          "Add to Cart"
+                        )}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="ab-06__btn ab-06__btn--buynow w-full py-1.5 sm:py-2 px-1 text-[10px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none"
+                      onClick={() => handleBuyNow(product)}
+                      disabled={loadingItems.items[product.itemId]}
+                    >
+                      <span>Buy Now</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </Card>
+        </Badge.Ribbon>
+      </div>
+    );
+  };
+
   return (
-    <div style={{ minHeight: "100vh", background: "white" }}>
+    <div className="min-h-screen bg-white overflow-x-hidden">
       <div
         className="px-2 sm:px-3 md:px-4"
         style={{
@@ -824,348 +1074,7 @@ const SearchMain: React.FC = () => {
                   // ✅ ALL: show one grid ONLY ONCE (no repeat)
                   <div className="search-grid-wrap">
                     <div className="search-grid">
-                      {allProducts.map((product) => {
-                        // ✅ HARD GUARD: if price/mrp invalid -> DON’T render
-                        if (
-                          !isValidNumber(product.itemPrice) ||
-                          !isValidNumber(product.itemMrp)
-                        ) {
-                          return null;
-                        }
-
-                        const discount = calculateDiscount(
-                          product.itemMrp,
-                          product.itemPrice,
-                        );
-                        const showWeight = isValidNumber(product.weight);
-                        const unitDisplay = isValidText(product.units)
-                          ? product.units
-                          : "";
-                        const showCoins = isValidNumber(product.bmvCoins);
-                        const availableQty =
-                          product.quantity === null ||
-                          product.quantity === undefined
-                            ? null
-                            : Number(product.quantity);
-                        const isOutOfStock =
-                          availableQty !== null && availableQty <= 0;
-                        return (
-                          <div
-                            key={product.itemId}
-                            className="search-grid-item"
-                          >
-                            <Badge.Ribbon
-                              text={
-                                isOutOfStock ? "SOLD OUT" : `${discount}% Off`
-                              }
-                              color={isOutOfStock ? "#d4a574" : "#10b981"}
-                              style={{
-                                display:
-                                  discount > 0 || isOutOfStock
-                                    ? "block"
-                                    : "none",
-                                fontSize: 13,
-                                fontWeight: 600,
-                                color: isOutOfStock ? "#fff" : "white",
-                              }}
-                            >
-                              <Card
-                                hoverable
-                                onClick={() => handleItemClick(product)}
-                                style={{
-                                  height: "auto",
-                                  minHeight: 380,
-                                  borderRadius: 12,
-                                  boxShadow: "0 4px 10px rgba(0,0,0,0.08)",
-                                  transition: "all 0.3s ease",
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  justifyContent: "space-between",
-                                }}
-                                bodyStyle={{
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  padding: 16,
-                                  height: "100%",
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.transform =
-                                    "translateY(-4px)";
-                                  e.currentTarget.style.boxShadow =
-                                    "0 8px 16px rgba(92, 51, 145, 0.15)";
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.transform =
-                                    "translateY(0)";
-                                  e.currentTarget.style.boxShadow =
-                                    "0 2px 8px rgba(0, 0, 0, 0.08)";
-                                }}
-                              >
-                                <div
-                                  style={{
-                                    width: "100%",
-                                    height: 160,
-                                    borderRadius: 10,
-                                    background: "#f9f9f9",
-                                    overflow: "hidden",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    marginBottom: 12,
-                                  }}
-                                >
-                                  {isValidImageUrl(product.itemImage) ? (
-                                    <Image
-                                      src={resolveAskoxyUrl(product.itemImage)}
-                                      alt={product.itemName}
-                                      height={160}
-                                      width="100%"
-                                      preview={false}
-                                      style={{
-                                        objectFit: "contain",
-                                        borderRadius: 10,
-                                      }}
-                                      fallback=""
-                                    />
-                                  ) : (
-                                    <div
-                                      style={{ color: "#999", fontSize: 12 }}
-                                    >
-                                      No Image
-                                    </div>
-                                  )}
-                                </div>
-
-                                <div
-                                  style={{
-                                    flexGrow: 1,
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    justifyContent: "space-between",
-                                  }}
-                                >
-                                  <div>
-                                    {isValidText(product.itemName) ? (
-                                      <Title
-                                        level={5}
-                                        ellipsis={{ rows: 2 }}
-                                        style={{
-                                          marginBottom: 8,
-                                          fontWeight: 600,
-                                          color: "#1a1a1a",
-                                          fontSize: 15,
-                                          lineHeight: 1.4,
-                                          minHeight: 42,
-                                        }}
-                                      >
-                                        {product.itemName}
-                                      </Title>
-                                    ) : (
-                                      <Title
-                                        level={5}
-                                        style={{ marginBottom: 8 }}
-                                      >
-                                        Item
-                                      </Title>
-                                    )}
-
-                                    {/* Weight & Silver Offer Tooltip */}
-                                    <div className="flex items-center justify-between gap-1 min-h-[1.5rem] mb-2">
-                                      {showWeight ? (
-                                        <Text
-                                          type="secondary"
-                                          style={{
-                                            fontSize: 13,
-                                            color: "#666",
-                                          }}
-                                        >
-                                          Weight: {product.weight}
-                                          {unitDisplay ? ` ${unitDisplay}` : ""}
-                                        </Text>
-                                      ) : (
-                                        <span />
-                                      )}
-                                      {/* {isSilverProduct(product) && product.itemId && (
-                                        <SilverOfferTooltip
-                                          itemId={product.itemId}
-                                          weight={product.weight}
-                                          units={product.units}
-                                          itemName={product.itemName}
-                                          itemPrice={product.itemPrice}
-                                          categoryType={product.categoryType}
-                                          categoryName={product.categoryName}
-                                        />
-                                      )} */}
-                                    </div>
-
-                                    {showCoins && (
-                                      <Tag
-                                        style={{
-                                          background:
-                                            "linear-gradient(135deg, #fff4e6 0%, #ffe7ba 100%)",
-                                          color: "#d46b08",
-                                          border: "1px solid #ffd591",
-                                          fontWeight: 600,
-                                          fontSize: 11,
-                                          padding: "2px 8px",
-                                          marginBottom: 10,
-                                          display: "inline-block",
-                                        }}
-                                      >
-                                        Earn {product.bmvCoins} BMVCOINS
-                                      </Tag>
-                                    )}
-
-                                    <div
-                                      style={{
-                                        marginBottom: 12,
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: 8,
-                                      }}
-                                    >
-                                      <Text
-                                        strong
-                                        style={{
-                                          fontSize: 22,
-                                          color: "#1a1a1a",
-                                          fontWeight: 700,
-                                        }}
-                                      >
-                                        ₹
-                                        {Number(
-                                          product.itemPrice,
-                                        ).toLocaleString()}
-                                      </Text>
-                                      <Text
-                                        delete
-                                        type="secondary"
-                                        style={{ fontSize: 14, color: "#999" }}
-                                      >
-                                        ₹
-                                        {Number(
-                                          product.itemMrp,
-                                        ).toLocaleString()}
-                                      </Text>
-                                    </div>
-                                  </div>
-
-                                  <div onClick={(e) => e.stopPropagation()}>
-                                    {isItemUserAdded(product.itemId) ? (
-                                      <div className="grid grid-cols-2 gap-1.5 items-center">
-                                        <div className="flex items-center justify-between bg-purple-50 rounded-lg p-0.5 sm:p-1 border border-purple-200">
-                                          <button
-                                            type="button"
-                                            className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-white rounded shadow-2xs text-purple-700 font-bold text-xs cursor-pointer border-none"
-                                            onClick={() =>
-                                              handleQuantityChange(product, false)
-                                            }
-                                            disabled={
-                                              loadingItems.items[product.itemId]
-                                            }
-                                          >
-                                            {loadingItems.items[product.itemId] ? (
-                                              <Loader2 className="animate-spin" size={12} />
-                                            ) : (
-                                              "-"
-                                            )}
-                                          </button>
-
-                                          <span className="font-bold text-xs text-purple-800 px-1">
-                                            {cartItems[product.itemId] || 0}
-                                          </span>
-
-                                          <button
-                                            type="button"
-                                            className={`w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-white rounded shadow-2xs text-purple-700 font-bold text-xs cursor-pointer border-none ${
-                                              availableQty !== null &&
-                                              (cartItems[product.itemId] || 0) >= availableQty
-                                                ? "opacity-50 cursor-not-allowed"
-                                                : ""
-                                            }`}
-                                            onClick={() =>
-                                              handleQuantityChange(product, true)
-                                            }
-                                            disabled={
-                                              availableQty !== null &&
-                                              (cartItems[product.itemId] || 0) >= availableQty
-                                            }
-                                          >
-                                            {loadingItems.items[product.itemId] ? (
-                                              <Loader2 className="animate-spin" size={12} />
-                                            ) : (
-                                              "+"
-                                            )}
-                                          </button>
-                                        </div>
-
-                                        <button
-                                          type="button"
-                                          className="ab-06__btn ab-06__btn--buynow w-full py-1.5 sm:py-2 px-1 text-xs font-bold shadow-2xs whitespace-nowrap leading-none"
-                                          onClick={() => handleBuyNow(product)}
-                                          disabled={isOutOfStock}
-                                        >
-                                          <span>Buy Now</span>
-                                        </button>
-                                      </div>
-                                    ) : (
-                                      <div className="grid grid-cols-2 gap-1.5">
-                                        <button
-                                          type="button"
-                                          className={`ab-06__btn ab-06__btn--cart w-full py-1.5 sm:py-2 px-1 text-[11px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none ${
-                                            isOutOfStock
-                                              ? "opacity-50 cursor-not-allowed border-gray-300 text-gray-400"
-                                              : ""
-                                          }`}
-                                          onClick={() => {
-                                            if (isOutOfStock) return;
-                                            handleAddToCart(product);
-                                          }}
-                                          disabled={
-                                            isOutOfStock ||
-                                            loadingItems.items[product.itemId]
-                                          }
-                                        >
-                                          <span>
-                                            {loadingItems.items[product.itemId] ? (
-                                              <Loader2 className="animate-spin inline-block" size={12} />
-                                            ) : isOutOfStock ? (
-                                              "Sold Out"
-                                            ) : (
-                                              "Add to Cart"
-                                            )}
-                                          </span>
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          className={`ab-06__btn ab-06__btn--buynow w-full py-1.5 sm:py-2 px-1 text-[11px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none ${
-                                            isOutOfStock
-                                              ? "opacity-50 cursor-not-allowed border-gray-400 text-gray-400"
-                                              : ""
-                                          }`}
-                                          onClick={() => {
-                                            if (isOutOfStock) return;
-                                            handleBuyNow(product);
-                                          }}
-                                          disabled={
-                                            isOutOfStock ||
-                                            loadingItems.items[product.itemId]
-                                          }
-                                        >
-                                          <span>
-                                            {isOutOfStock ? "Sold Out" : "Buy Now"}
-                                          </span>
-                                        </button>
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              </Card>
-                            </Badge.Ribbon>
-                          </div>
-                        );
-                      })}
+                      {allProducts.map((product) => renderProductCard(product))}
                     </div>
                   </div>
                 ) : (
@@ -1174,524 +1083,15 @@ const SearchMain: React.FC = () => {
                     <div className="search-grid">
                       {filteredData.items
                         .find((c) => c.categoryName === selectedCategory)
-                        ?.itemsResponseDtoList.map((product) => {
-                          if (
-                            !isValidNumber(product.itemPrice) ||
-                            !isValidNumber(product.itemMrp)
-                          ) {
-                            return null;
-                          }
-
-                          const discount = calculateDiscount(
-                            product.itemMrp,
-                            product.itemPrice,
-                          );
-                          const showWeight = isValidNumber(product.weight);
-                          const unitDisplay = isValidText(product.units)
-                            ? product.units
-                            : "";
-                          const showCoins = isValidNumber(product.bmvCoins);
-                          const availableQty =
-                            product.quantity === null ||
-                            product.quantity === undefined
-                              ? null
-                              : Number(product.quantity);
-                          const isOutOfStock =
-                            availableQty !== null && availableQty <= 0;
-                          // ✅ SAME CARD UI (copy-pasted exactly like above)
-                          return (
-                            <div
-                              key={product.itemId}
-                              className="search-grid-item"
-                            >
-                              <Badge.Ribbon
-                                text={
-                                  isOutOfStock ? "SOLD OUT" : `${discount}% Off`
-                                }
-                                color={isOutOfStock ? "#d4a574" : "#10b981"}
-                                style={{
-                                  display:
-                                    discount > 0 || isOutOfStock
-                                      ? "block"
-                                      : "none",
-                                  fontSize: 13,
-                                  fontWeight: 600,
-                                  color: isOutOfStock ? "#fff" : "white",
-                                }}
-                              >
-                                <Card
-                                  hoverable
-                                  onClick={() => handleItemClick(product)}
-                                  style={{
-                                    height: "auto",
-                                    minHeight: 380,
-                                    borderRadius: 12,
-                                    boxShadow: "0 4px 10px rgba(0,0,0,0.08)",
-                                    transition: "all 0.3s ease",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    justifyContent: "space-between",
-                                  }}
-                                  bodyStyle={{
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    padding: 16,
-                                    height: "100%",
-                                  }}
-                                  onMouseEnter={(e) => {
-                                    e.currentTarget.style.transform =
-                                      "translateY(-4px)";
-                                    e.currentTarget.style.boxShadow =
-                                      "0 8px 16px rgba(92, 51, 145, 0.15)";
-                                  }}
-                                  onMouseLeave={(e) => {
-                                    e.currentTarget.style.transform =
-                                      "translateY(0)";
-                                    e.currentTarget.style.boxShadow =
-                                      "0 2px 8px rgba(0, 0, 0, 0.08)";
-                                  }}
-                                >
-                                  <div
-                                    style={{
-                                      width: "100%",
-                                      height: 160,
-                                      borderRadius: 10,
-                                      background: "#f9f9f9",
-                                      overflow: "hidden",
-                                      display: "flex",
-                                      alignItems: "center",
-                                      justifyContent: "center",
-                                      marginBottom: 12,
-                                    }}
-                                  >
-                                    {isValidImageUrl(product.itemImage) ? (
-                                      <Image
-                                        src={resolveAskoxyUrl(product.itemImage)}
-                                        alt={product.itemName}
-                                        height={160}
-                                        width="100%"
-                                        preview={false}
-                                        style={{
-                                          objectFit: "contain",
-                                          borderRadius: 10,
-                                        }}
-                                        fallback=""
-                                      />
-                                    ) : (
-                                      <div
-                                        style={{ color: "#999", fontSize: 12 }}
-                                      >
-                                        No Image
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  <div
-                                    style={{
-                                      flexGrow: 1,
-                                      display: "flex",
-                                      flexDirection: "column",
-                                      justifyContent: "space-between",
-                                    }}
-                                  >
-                                    <div>
-                                      {isValidText(product.itemName) ? (
-                                        <Title
-                                          level={5}
-                                          ellipsis={{ rows: 2 }}
-                                          style={{
-                                            marginBottom: 8,
-                                            fontWeight: 600,
-                                            color: "#1a1a1a",
-                                            fontSize: 15,
-                                            lineHeight: 1.4,
-                                            minHeight: 42,
-                                          }}
-                                        >
-                                          {product.itemName}
-                                        </Title>
-                                      ) : (
-                                        <Title
-                                          level={5}
-                                          style={{ marginBottom: 8 }}
-                                        >
-                                          Item
-                                        </Title>
-                                      )}
-
-                                      {/* Weight & Silver Offer Tooltip */}
-                                      <div className="flex items-center justify-between gap-1 min-h-[1.5rem] mb-2">
-                                        {showWeight ? (
-                                          <Text
-                                            type="secondary"
-                                            style={{
-                                              fontSize: 13,
-                                              color: "#666",
-                                            }}
-                                          >
-                                            Weight: {product.weight}
-                                            {unitDisplay ? ` ${unitDisplay}` : ""}
-                                          </Text>
-                                        ) : (
-                                          <span />
-                                        )}
-                                        {isSilverProduct(product) && product.itemId && (
-                                          <SilverOfferTooltip
-                                            itemId={product.itemId}
-                                            weight={product.weight}
-                                            units={product.units}
-                                            itemName={product.itemName}
-                                            itemPrice={product.itemPrice}
-                                            categoryType={product.categoryType}
-                                            categoryName={product.categoryName}
-                                          />
-                                        )}
-                                      </div>
-
-                                      {showCoins && (
-                                        <Tag
-                                          style={{
-                                            background:
-                                              "linear-gradient(135deg, #fff4e6 0%, #ffe7ba 100%)",
-                                            color: "#d46b08",
-                                            border: "1px solid #ffd591",
-                                            fontWeight: 600,
-                                            fontSize: 11,
-                                            padding: "2px 8px",
-                                            marginBottom: 10,
-                                            display: "inline-block",
-                                          }}
-                                        >
-                                          Earn {product.bmvCoins} BMVCOINS
-                                        </Tag>
-                                      )}
-
-                                      <div
-                                        style={{
-                                          marginBottom: 12,
-                                          display: "flex",
-                                          alignItems: "center",
-                                          gap: 8,
-                                        }}
-                                      >
-                                        <Text
-                                          strong
-                                          style={{
-                                            fontSize: 22,
-                                            color: "#1a1a1a",
-                                            fontWeight: 700,
-                                          }}
-                                        >
-                                          ₹
-                                          {Number(
-                                            product.itemPrice,
-                                          ).toLocaleString()}
-                                        </Text>
-                                        <Text
-                                          delete
-                                          type="secondary"
-                                          style={{
-                                            fontSize: 14,
-                                            color: "#999",
-                                          }}
-                                        >
-                                          ₹
-                                          {Number(
-                                            product.itemMrp,
-                                          ).toLocaleString()}
-                                        </Text>
-                                      </div>
-                                    </div>
-
-                                    <div onClick={(e) => e.stopPropagation()}>
-                                      {isItemUserAdded(product.itemId) ? (
-                                        <div className="grid grid-cols-2 gap-1.5 items-center">
-                                          <div className="flex items-center justify-between bg-purple-50 rounded-lg p-0.5 sm:p-1 border border-purple-200">
-                                            <button
-                                              type="button"
-                                              className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-white rounded shadow-2xs text-purple-700 font-bold text-xs cursor-pointer border-none"
-                                              onClick={() =>
-                                                handleQuantityChange(
-                                                  product,
-                                                  false,
-                                                )
-                                              }
-                                              disabled={
-                                                loadingItems.items[product.itemId]
-                                              }
-                                            >
-                                              {loadingItems.items[product.itemId] ? (
-                                                <Loader2 className="animate-spin" size={12} />
-                                              ) : (
-                                                "-"
-                                              )}
-                                            </button>
-
-                                            <span className="font-bold text-xs text-purple-800 px-1">
-                                              {cartItems[product.itemId] || 0}
-                                            </span>
-
-                                            <button
-                                              type="button"
-                                              className={`w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-white rounded shadow-2xs text-purple-700 font-bold text-xs cursor-pointer border-none ${
-                                                availableQty !== null &&
-                                                (cartItems[product.itemId] ||
-                                                  0) >= availableQty
-                                                  ? "opacity-50 cursor-not-allowed"
-                                                  : ""
-                                              }`}
-                                              onClick={() =>
-                                                handleQuantityChange(
-                                                  product,
-                                                  true,
-                                                )
-                                              }
-                                              disabled={
-                                                availableQty !== null &&
-                                                (cartItems[product.itemId] ||
-                                                  0) >= availableQty
-                                              }
-                                            >
-                                              {loadingItems.items[product.itemId] ? (
-                                                <Loader2 className="animate-spin" size={12} />
-                                              ) : (
-                                                "+"
-                                              )}
-                                            </button>
-                                          </div>
-
-                                          <button
-                                            type="button"
-                                            className="ab-06__btn ab-06__btn--buynow w-full py-1.5 sm:py-2 px-1 text-xs font-bold shadow-2xs whitespace-nowrap leading-none"
-                                            onClick={() => handleBuyNow(product)}
-                                            disabled={isOutOfStock}
-                                          >
-                                            <span>Buy Now</span>
-                                          </button>
-                                        </div>
-                                      ) : (
-                                        <div className="grid grid-cols-2 gap-1.5">
-                                          <button
-                                            type="button"
-                                            className={`ab-06__btn ab-06__btn--cart w-full py-1.5 sm:py-2 px-1 text-[11px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none ${
-                                              isOutOfStock
-                                                ? "opacity-50 cursor-not-allowed border-gray-300 text-gray-400"
-                                                : ""
-                                            }`}
-                                            onClick={() => {
-                                              if (isOutOfStock) return;
-                                              handleAddToCart(product);
-                                            }}
-                                            disabled={
-                                              isOutOfStock ||
-                                              loadingItems.items[product.itemId]
-                                            }
-                                          >
-                                            <span>
-                                              {loadingItems.items[product.itemId] ? (
-                                                <Loader2 className="animate-spin inline-block" size={12} />
-                                              ) : isOutOfStock ? (
-                                                "Sold Out"
-                                              ) : (
-                                                "Add to Cart"
-                                              )}
-                                            </span>
-                                          </button>
-
-                                          <button
-                                            type="button"
-                                            className={`ab-06__btn ab-06__btn--buynow w-full py-1.5 sm:py-2 px-1 text-[11px] sm:text-xs font-bold shadow-2xs whitespace-nowrap leading-none ${
-                                              isOutOfStock
-                                                ? "opacity-50 cursor-not-allowed border-gray-400 text-gray-400"
-                                                : ""
-                                            }`}
-                                            onClick={() => {
-                                              if (isOutOfStock) return;
-                                              handleBuyNow(product);
-                                            }}
-                                            disabled={
-                                              isOutOfStock ||
-                                              loadingItems.items[product.itemId]
-                                            }
-                                          >
-                                            <span>
-                                              {isOutOfStock ? "Sold Out" : "Buy Now"}
-                                            </span>
-                                          </button>
-                                        </div>
-                                      )}
-                                    </div>
-                                  </div>
-                                </Card>
-                              </Badge.Ribbon>
-                            </div>
-                          );
-                        }) || null}
+                        ?.itemsResponseDtoList.map((product) =>
+                          renderProductCard(product),
+                        ) || null}
                     </div>
                   </div>
                 )}
               </>
             )}
-            {filteredData.agents.length > 0 && (
-              <div style={{ marginBottom: 32 }}>
-                <Title
-                  level={4}
-                  style={{
-                    marginBottom: 16,
-                    color: "#5c3391",
-                    fontWeight: 700,
-                  }}
-                >
-                  AI Assistants
-                </Title>
-                <div className="search-grid-wrap">
-                  <div className="search-grid">
-                    {filteredData.agents.map((agent, index) => {
-                      const initials = agent.name
-                        ? agent.name
-                            .split(" ")
-                            .map((n) => n[0])
-                            .join("")
-                            .slice(0, 2)
-                            .toUpperCase()
-                        : "AI";
-
-                      const bgColors = [
-                        "#5c3391",
-                        "#312c74",
-                        "#8e44ad",
-                        "#9b59b6",
-                        "#6a1b9a",
-                        "#4a148c",
-                        "#7b1fa2",
-                      ];
-                      const color = bgColors[index % bgColors.length];
-
-                      const agentImg = agent.imageUrl || agent.profileImagePath;
-                      const showAgentImg = isValidImageUrl(agentImg);
-
-                      return (
-                        <div key={agent.agentId} className="search-grid-item">
-                          {/* <Badge.Ribbon
-                            text={agent.status}
-                            color={agent.activeStatus ? "green" : "red"}
-                          > */}
-                            <Card
-                              hoverable
-                              onClick={() => handleAgentClick(agent)}
-                              style={{
-                                height: "auto",
-                                minHeight: 360,
-                                borderRadius: 12,
-                                boxShadow: "0 4px 10px rgba(0,0,0,0.08)",
-                                transition: "all 0.3s ease",
-                              }}
-                              bodyStyle={{
-                                padding: 16,
-                                display: "flex",
-                                flexDirection: "column",
-                                justifyContent: "space-between",
-                              }}
-                            >
-                              {/* ✅ Image with 4-side rounded */}
-                              <div
-                                style={{
-                                  width: "100%",
-                                  height: 160,
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  borderRadius: 12, // ✅ rounded 4 sides
-                                  background: "#fafafa",
-                                  overflow: "hidden",
-                                  marginBottom: 12,
-                                }}
-                              >
-                                {showAgentImg ? (
-                                  <Image
-                                    src={agentImg}
-                                    alt={agent.name}
-                                    height={160}
-                                    width="100%"
-                                    preview={false}
-                                    style={{
-                                      objectFit: "cover",
-                                      borderRadius: 12, // ✅ rounded 4 sides
-                                    }}
-                                    fallback=""
-                                  />
-                                ) : (
-                                  <div
-                                    style={{
-                                      height: 90,
-                                      width: 90,
-                                      borderRadius: 14,
-                                      backgroundColor: color,
-                                      display: "flex",
-                                      alignItems: "center",
-                                      justifyContent: "center",
-                                      fontSize: 30,
-                                      fontWeight: "bold",
-                                      color: "white",
-                                      textTransform: "uppercase",
-                                    }}
-                                  >
-                                    {initials}
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Agent Info */}
-                              <div style={{ textAlign: "left" }}>
-                                <Title
-                                  level={5}
-                                  ellipsis
-                                  style={{
-                                    marginBottom: 6,
-                                    color: "#333",
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  {agent.name}
-                                </Title>
-
-                                <Paragraph
-                                  type="secondary"
-                                  ellipsis={{ rows: 3 }}
-                                  style={{ fontSize: 13, color: "#555" }}
-                                >
-                                  {agent.description ||
-                                    "No description available"}
-                                </Paragraph>
-
-                                <Button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleAgentClick(agent);
-                                  }}
-                                  style={{
-                                    backgroundColor: "#008cba",
-                                    color: "white",
-                                    border: "none",
-                                    width: "100%",
-                                    marginTop: 10,
-                                    borderRadius: 10,
-                                    fontWeight: 600,
-                                    height: 42,
-                                  }}
-                                >
-                                  View
-                                </Button>
-                              </div>
-                            </Card>
-                          {/* </Badge.Ribbon> */}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
+           
           </>
         )}
       </div>

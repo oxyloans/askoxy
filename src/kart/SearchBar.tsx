@@ -668,8 +668,9 @@ const defaultSuggestions = [
   "Cashews",
   "Brown Rice",
   "Gold",
+  "Silver",
   "SonaMasoori",
-  "P2P Lending AI Agent",
+  
 ];
 
 const VoiceBars = () => (
@@ -756,11 +757,12 @@ const SearchBar = () => {
         // Mobile: Perform search directly and show results in dropdown
         performSearch(debouncedValue.trim());
       } else {
-        // Desktop: Navigate to search page
-        setIsFocused(false); // ⭐ closes dropdown when navigation happens
+        // Desktop: Navigate to search page without dropping input focus
+        // so continued typing (e.g. "gol" -> "gold") updates the query.
         setSearchResults([]); // ⭐ avoid blank dropdown area
         navigate(
           `/main/search-main?q=${encodeURIComponent(debouncedValue.trim())}`,
+          { replace: location.pathname === "/main/search-main" },
         );
       }
     }
@@ -1109,7 +1111,7 @@ const SearchBar = () => {
           onKeyDown={handleKeyDown}
           onFocus={() => setIsFocused(true)}
           className="w-full min-w-0 pl-4 pr-12 py-2.5 border-2 border-gray-200 rounded-full text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all duration-300 hover:border-purple-400 hover:shadow-md"
-          placeholder="Search by items or agents... (min 3 chars)"
+          placeholder="Search by items... (min 3 chars)"
           aria-label="Search"
         />
         <div className="absolute right-4 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
@@ -1122,7 +1124,7 @@ const SearchBar = () => {
               <FaTimes className="text-base" />
             </button>
           )}
-          <button
+          {/* <button
             type="button"
             onClick={isRecording ? stopVoiceRecording : startVoiceRecording}
             className={`p-1.5 rounded-full transition-all duration-200 ${
@@ -1147,7 +1149,7 @@ const SearchBar = () => {
             ) : (
               <FaMicrophone className="text-lg" />
             )}
-          </button>
+          </button> */}
           <button
             type="submit"
             className="p-1.5 text-gray-400 hover:text-purple-500 transition-all duration-200"

@@ -50,8 +50,15 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
     "Cashews",
     "Basmati Rice",
     "Gold",
-    "P2P Lending AI Agent",
+    "Silver"
   ];
+
+  useEffect(() => {
+    if (location.pathname === "/main/search-main") {
+      const q = new URLSearchParams(location.search).get("q") || "";
+      if (q) setSearchValue(q);
+    }
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (customerId) {
@@ -191,58 +198,86 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
       {/* Inline search bar below header — shown on tablet/mobile when search icon clicked */}
       {isSearchVisible && (
         <div className="fixed left-0 right-0 top-[64px] z-[999] bg-white border-b border-gray-200 shadow-lg sm:top-[72px] lg:hidden">
-          <div className="mx-auto max-w-[1800px] px-4 py-3">
+          <div className="mx-auto max-w-[1800px] px-3 py-2.5 flex items-center gap-2">
             <form
-              className="flex items-center gap-2 w-full border-2 border-purple-500 rounded-full px-4 py-2.5 bg-white"
+              className="flex flex-1 min-w-0 items-center gap-2 border-2 border-purple-500 rounded-full px-3.5 py-2 bg-white"
               onSubmit={handleSearchSubmit}
             >
-              <Search size={18} className="text-gray-400 flex-shrink-0" />
+              <Search size={18} className="text-purple-600 flex-shrink-0" />
               <input
                 autoFocus
                 type="text"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
-                placeholder="Search products, agents..."
-                className="flex-1 bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400"
+                placeholder="Search products..."
+                className="flex-1 min-w-0 bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400"
                 autoComplete="off"
               />
               {!!searchValue && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchValue("");
-                  }}
-                  className="p-1 rounded-full hover:bg-gray-100 transition-colors flex-shrink-0"
-                  aria-label="Clear"
+                  onClick={() => setSearchValue("")}
+                  className="p-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 transition-colors flex-shrink-0"
+                  aria-label="Clear search text"
                 >
-                  <X size={15} className="text-gray-400" />
+                  <X size={14} />
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSearchVisible(false);
-                  setSearchValue("");
-                }}
-                className="p-1 rounded-full hover:bg-gray-100 transition-colors flex-shrink-0 ml-1"
-                aria-label="Close search"
-              >
-                <X size={18} className="text-gray-500" />
-              </button>
             </form>
+            <button
+              type="button"
+              onClick={() => {
+                setIsSearchVisible(false);
+                setSearchValue("");
+              }}
+              className="px-2.5 py-1.5 text-xs sm:text-sm font-medium text-purple-700 hover:bg-purple-50 rounded-lg transition-colors flex-shrink-0"
+              aria-label="Close search"
+            >
+              Cancel
+            </button>
           </div>
+
+          {searchValue.trim().length < 3 && (
+            <div className="mx-auto max-w-[1800px] px-3 pb-2.5">
+              {searchValue.trim().length > 0 && (
+                <p className="text-[11px] text-gray-500 mb-1.5 px-1">
+                  Type at least 3 characters to search
+                </p>
+              )}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                <span className="text-[11px] font-medium text-gray-400 flex-shrink-0">
+                  Popular:
+                </span>
+                {searchTexts.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => {
+                      setSearchValue(term);
+                      navigate(`/main/search-main?q=${encodeURIComponent(term)}`, {
+                        replace: location.pathname === "/main/search-main",
+                      });
+                    }}
+                    className="flex-shrink-0 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-medium text-purple-700 hover:bg-purple-100 transition-colors"
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       <header className="fixed left-0 right-0 top-0 z-[1000] h-[64px] sm:h-[72px] lg:h-[80px] border-b border-white/10 bg-[linear-gradient(135deg,#5c3391_0%,#312c74_55%,#1f2b67_100%)] shadow-[0_10px_30px_rgba(20,20,50,0.18)]">
-        <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-2 px-3 sm:px-5 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-5 lg:px-8">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <button
               onClick={toggleSidebar}
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-white transition hover:bg-white/10 md:hidden"
+              className="flex h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-xl text-white transition hover:bg-white/10 md:hidden"
               aria-label="Toggle sidebar"
             >
-              <Menu size={22} />
+              <Menu size={20} className="sm:w-[22px] sm:h-[22px]" />
             </button>
 
             <img
@@ -252,7 +287,7 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
               height={44}
               fetchPriority="high"
               onClick={() => navigate("/main/dashboard/home")}
-              className="h-7 w-auto max-w-[78px] flex-shrink-0 cursor-pointer object-contain sm:h-10 sm:max-w-[130px] lg:h-11"
+              className="h-8 w-auto max-w-[96px] flex-shrink-0 cursor-pointer object-contain sm:h-10 sm:max-w-[130px] lg:h-11"
             />
           </div>
 
@@ -261,18 +296,18 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
             <SearchBar />
           </div>
 
-          <div className="flex flex-shrink-0 items-center justify-end gap-1.5 sm:gap-2 lg:gap-3">
+          <div className="flex flex-shrink-0 items-center justify-end gap-1 sm:gap-2 lg:gap-3">
             {/* Search icon — visible on tablet & mobile (below lg) */}
             <button
               onClick={() => setIsSearchVisible((v) => !v)}
-              className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition lg:hidden ${
+              className={`flex h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-full transition lg:hidden ${
                 isSearchVisible
                   ? "bg-white/20 text-white"
                   : "text-white hover:bg-white/10"
               }`}
               aria-label="Toggle search"
             >
-              {isSearchVisible ? <X size={20} /> : <Search size={20} />}
+              {isSearchVisible ? <X size={19} /> : <Search size={19} />}
             </button>
 
             {/* <button
@@ -349,7 +384,7 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
               onMouseDown={() => setActiveButton("profile")}
               onMouseUp={() => setActiveButton(null)}
               onMouseLeave={() => setActiveButton(null)}
-              className={`flex h-10 w-auto flex-shrink-0 items-center justify-center rounded-full px-1.5 transition sm:px-3 sm:py-2 ${
+              className={`flex h-9 w-9 sm:h-10 sm:w-auto flex-shrink-0 items-center justify-center rounded-full transition sm:px-3 sm:py-2 ${
                 location.pathname === "/main/profile"
                   ? "bg-white text-purple-700"
                   : "text-white hover:bg-white/10"
@@ -357,7 +392,7 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
               aria-label="Profile"
               title="Profile"
             >
-              <FaUserCircle size={24} />
+              <FaUserCircle className="w-5 h-5 sm:w-6 sm:h-6" />
               {/* {customerId && (
                 <span className="ml-1 whitespace-nowrap text-[10px] font-semibold sm:text-sm">
                   ID: {customerId.slice(-4)}
@@ -370,7 +405,7 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
               onMouseDown={() => setActiveButton("cart")}
               onMouseUp={() => setActiveButton(null)}
               onMouseLeave={() => setActiveButton(null)}
-              className={`relative flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition sm:w-auto sm:px-3 sm:py-2 ${
+              className={`relative flex h-9 w-9 sm:h-10 flex-shrink-0 items-center justify-center rounded-full transition sm:w-auto sm:px-3 sm:py-2 ${
                 location.pathname === "/main/mycart"
                   ? "bg-white text-purple-700"
                   : "text-white hover:bg-white/10"
@@ -378,11 +413,11 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
               title="Cart"
               aria-label="Cart"
             >
-              <ShoppingCart size={24} />
+              <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6" />
               {/* <span className="hidden text-sm font-medium sm:inline">Cart</span> */}
 
               {count > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-pink-500 px-1 text-[10px] font-bold text-white">
+                <span className="absolute right-0 top-0 sm:-right-1 sm:-top-1 flex h-4 min-w-[16px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full bg-pink-500 px-1 text-[9px] sm:text-[10px] font-bold text-white">
                   {count > 99 ? "99+" : count}
                 </span>
               )}
@@ -390,11 +425,11 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
 
             <button
               onClick={handleSignout}
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-red-300"
+              className="flex h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-full text-white transition hover:bg-white/10 hover:text-red-300"
               title="Sign Out"
               aria-label="Sign Out"
             >
-              <LogOut size={22} />
+              <LogOut className="w-5 h-5 sm:w-[22px] sm:h-[22px]" />
             </button>
           </div>
         </div>

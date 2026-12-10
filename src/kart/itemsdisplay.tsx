@@ -2099,6 +2099,19 @@ const ItemDisplayPage = () => {
                               )}
 
                               {/* ==========================================
+                    SILVER MAKING CHARGES
+                   ========================================== */}
+
+                              {isSilverItem && silverMakingChargeAmount > 0 && (
+                                <tr>
+                                  <td>Making Charges</td>
+                                  <td>-</td>
+                                  <td>-</td>
+                                  <td>₹{silverMakingChargeAmount.toFixed(2)}</td>
+                                </tr>
+                              )}
+
+                              {/* ==========================================
                     SILVER GST
                    ========================================== */}
 
@@ -2115,49 +2128,32 @@ const ItemDisplayPage = () => {
                               )}
 
                               {/* ==========================================
-                    SILVER TOTAL BEFORE DISCOUNT
+                    SILVER DISCOUNT (only when > 0)
                    ========================================== */}
 
-                              {isSilverItem && (
-                                <tr className="subtotal-line">
-                                  <td>Total</td>
+                              {isSilverItem && silverDiscount > 0 && (
+                                <>
+                                  <tr className="subtotal-line">
+                                    <td>Total</td>
+                                    <td>-</td>
+                                    <td>-</td>
+                                    <td>₹{silverTotalAmount.toFixed(2)}</td>
+                                  </tr>
+                                  <tr className="discount-line">
+                                    <td>
+                                      <span className="flex items-center gap-1.5">
+                                        <Tag className="w-3.5 h-3.5" />
+                                        Discount
+                                      </span>
+                                    </td>
 
-                                  <td>-</td>
+                                    <td>-</td>
 
-                                  <td>-</td>
+                                    <td>-</td>
 
-                                  <td>₹{silverTotalAmount.toFixed(2)}</td>
-                                </tr>
-                              )}
-
-                              {/* ==========================================
-                    SILVER DISCOUNT
-                   ========================================== */}
-
-                              {isSilverItem && (
-                                <tr className="discount-line">
-                                  <td>
-                                    <span className="flex items-center gap-1.5">
-                                      <Tag className="w-3.5 h-3.5" />
-                                      Discount
-                                    </span>
-                                  </td>
-
-                                  <td>-</td>
-
-                                  <td>-</td>
-
-                                  <td>-₹{silverDiscount.toFixed(2)}</td>
-                                </tr>
-                              )}
-
-                              {isSilverItem && silverMakingChargeAmount > 0 && (
-                                <tr>
-                                  <td>Making Charges</td>
-                                  <td>-</td>
-                                  <td>-</td>
-                                  <td>₹{silverMakingChargeAmount.toFixed(2)}</td>
-                                </tr>
+                                    <td>-₹{silverDiscount.toFixed(2)}</td>
+                                  </tr>
+                                </>
                               )}
                             </tbody>
 
