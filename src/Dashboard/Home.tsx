@@ -17,6 +17,7 @@ import {
   TrendingUp,
   ArrowRight,
   ChevronRight,
+  ChevronLeft,
   Settings,
   HandCoins,
   Gem,
@@ -214,6 +215,9 @@ const Home: React.FC = () => {
   const [hoveredProduct, setHoveredProduct] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const productsRef = useRef<HTMLDivElement>(null);
+  const goldScrollRef = useRef<HTMLDivElement>(null);
+  const silverScrollRef = useRef<HTMLDivElement>(null);
+  const aiBooksScrollRef = useRef<HTMLDivElement>(null);
   const [hasAddedComboAddOn, setHasAddedComboAddOn] = useState(false);
   const navigate = useNavigate();
   const categoriesFetched = useRef(false);
@@ -2104,6 +2108,78 @@ const Home: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Featured category carousels: Gold, Silver, AI Books */}
+      {[
+        { label: "Gold", ref: goldScrollRef, color: "text-amber-700", bg: "from-amber-50 to-yellow-50", border: "border-amber-200", btnClass: "bg-amber-100 hover:bg-amber-200 text-amber-700" },
+        { label: "Silver", ref: silverScrollRef, color: "text-gray-700", bg: "from-gray-50 to-slate-50", border: "border-gray-200", btnClass: "bg-gray-100 hover:bg-gray-200 text-gray-700" },
+        { label: "AI Books", ref: aiBooksScrollRef, color: "text-indigo-700", bg: "from-indigo-50 to-purple-50", border: "border-indigo-200", btnClass: "bg-indigo-100 hover:bg-indigo-200 text-indigo-700" },
+      ].map(({ label, ref, color, bg, border, btnClass }) => {
+        const catItems = categories.find(c => c.categoryName === label)?.itemsResponseDtoList || [];
+        if (catItems.length === 0) return null;
+        return (
+          <div key={label} className={`mx-4 sm:mx-6 mb-4 rounded-xl bg-gradient-to-r ${bg} border ${border} p-3 sm:p-4`}>
+            <div className="flex items-center justify-between mb-2">
+              <h2 className={`text-base sm:text-lg font-bold ${color} flex items-center gap-1`}>
+                {label === "Gold" && <Gem size={16} className="text-amber-500" />}
+                {label === "Silver" && <Gem size={16} className="text-gray-500" />}
+                {label === "AI Books" && <ShoppingBag size={16} className="text-indigo-500" />}
+                {label}
+              </h2>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { if (ref.current) ref.current.scrollLeft -= 200; }}
+                  className={`p-1 rounded-full ${btnClass} transition-colors`}
+                  aria-label={`Scroll ${label} left`}
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  onClick={() => { if (ref.current) ref.current.scrollLeft += 200; }}
+                  className={`p-1 rounded-full ${btnClass} transition-colors`}
+                  aria-label={`Scroll ${label} right`}
+                >
+                  <ChevronRight size={18} />
+                </button>
+                <button
+                  onClick={() => handleCategoryChange(label)}
+                  className={`text-xs font-medium ${color} flex items-center gap-0.5 hover:underline`}
+                >
+                  See All <ChevronRight size={12} />
+                </button>
+              </div>
+            </div>
+            <div
+              ref={ref}
+              className="flex gap-3 overflow-x-auto scroll-smooth pb-2"
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            >
+              {catItems.slice(0, 10).map((item: any) => (
+                <div
+                  key={item.itemId}
+                  onClick={() => navigate(`/main/itemsdisplay/${item.itemId}`, { state: { item } })}
+                  className="flex-shrink-0 w-28 sm:w-32 bg-white rounded-lg shadow-sm border border-white/80 overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
+                >
+                  <div className="aspect-square overflow-hidden bg-gray-50">
+                    <img
+                      src={item.itemImage || ProductImg1}
+                      alt={item.itemName}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="p-1.5">
+                    <p className="text-xs font-semibold text-gray-800 line-clamp-2 leading-tight">{item.itemName}</p>
+                    <p className="text-xs font-bold text-purple-600 mt-0.5">₹{item.itemPrice}</p>
+                    {item.itemMrp > item.itemPrice && (
+                      <p className="text-[10px] text-gray-400 line-through">₹{item.itemMrp}</p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2">
         <section ref={productsRef} className="mb-2">

@@ -571,6 +571,7 @@ const MeyaporeMetro = lazy(() => import("./components/MeyaporeMetro"));
 // const { SearchProvider } = lazy(() => import("./until/SearchContext"));
 const SearchMain = lazy(() => import("./Dashboard/SearchMain"));
 const OrderReport = lazy(() => import("./AskoxyAdmin/OrderReport"));
+const AnalyticsDashboard = lazy(() => import("./AskoxyAdmin/AnalyticsDashboard"));
 const LeaveApplicationPage = lazy(
   () => import("./Taskmanagement/LeaveApplicationPage"),
 );
@@ -2513,6 +2514,7 @@ const App: React.FC = () => {
                 <Route path="feedback" element={<FeedbackDashboard />} />
                 <Route path="exchangeorders" element={<ExchangeOrdersPage />} />
                 <Route path="orderReport" element={<OrderReport />} />
+                <Route path="analytics" element={<AnalyticsDashboard />} />
                 <Route path="orderstats" element={<OrderStatsDashboard />} />
                 <Route path="updatestock" element={<StockUpdate />} />
                 <Route path="versionUpdate" element={<VersionUpdate />} />

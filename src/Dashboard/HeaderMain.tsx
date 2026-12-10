@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { Sparkles, Mic, ShoppingCart, X, Search, Menu, LogOut } from "lucide-react";
+import { Sparkles, Mic, ShoppingCart, X, Search, Menu, LogOut, ArrowLeft } from "lucide-react";
 import { FaUserCircle } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
@@ -243,6 +243,16 @@ const HeaderMain: React.FC<HeaderProps> = ({ IsMobile5 }) => {
             >
               <Menu size={22} />
             </button>
+            {location.pathname !== "/main/dashboard/home" && (
+              <button
+                onClick={() => navigate(-1)}
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white transition hover:bg-white/15"
+                aria-label="Go back"
+                title="Go back"
+              >
+                <ArrowLeft size={20} />
+              </button>
+            )}
 
             <img
               src={AskOxyLogo}
