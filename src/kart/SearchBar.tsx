@@ -681,12 +681,38 @@ const VoiceBars = () => (
   </span>
 );
 
+const RECENT_SEARCHES_KEY = "askoxy_recent_searches";
+const MAX_RECENT = 5;
+
+const getRecentSearches = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) || "[]");
+  } catch {
+    return [];
+  }
+};
+
+const saveRecentSearch = (query: string) => {
+  try {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    const existing = getRecentSearches().filter(
+      (s) => s.toLowerCase() !== trimmed.toLowerCase()
+    );
+    localStorage.setItem(
+      RECENT_SEARCHES_KEY,
+      JSON.stringify([trimmed, ...existing].slice(0, MAX_RECENT))
+    );
+  } catch {}
+};
+
 const SearchBar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchValue, setSearchValue] = useState("");
   const [debouncedValue, setDebouncedValue] = useState("");
   const [isFocused, setIsFocused] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>(getRecentSearches);
   const [isSearching, setIsSearching] = useState(false);
   const [isVoiceLoading, setIsVoiceLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -912,9 +938,10 @@ const SearchBar = () => {
     e.preventDefault();
     const trimmed = searchValue.trim();
     if (trimmed && trimmed.length >= MIN_SEARCH_LENGTH) {
+      saveRecentSearch(trimmed);
+      setRecentSearches(getRecentSearches());
       navigate(`/main/search-main?q=${encodeURIComponent(trimmed)}`);
       setIsFocused(false);
-      // Don't clear searchResults - let default suggestions remain
       setSearchResults([]);
     } else {
       // For empty or short searches, keep dropdown open with suggestions
@@ -956,6 +983,8 @@ const SearchBar = () => {
     setSearchValue(item.itemName);
     setIsFocused(false);
     setSearchResults([]);
+    saveRecentSearch(item.itemName);
+    setRecentSearches(getRecentSearches());
 
     const isDefaultSuggestion =
       item.isDefaultSuggestion ||
@@ -965,7 +994,6 @@ const SearchBar = () => {
       );
 
     if (isDefaultSuggestion) {
-      // For default suggestions, always navigate to search page (both mobile and desktop)
       navigate(`/main/search-main?q=${encodeURIComponent(item.itemName)}`);
     } else {
       // For actual search results, navigate to item details
@@ -1157,12 +1185,38 @@ const SearchBar = () => {
         </div>
       </form>
       {/* Dropdown Results */}
-      {searchResults.length > 0 && (
+      {(searchResults.length > 0 || (isFocused && searchValue.trim() === "" && recentSearches.length > 0)) && (
         <div
           ref={dropdownRef}
           className="absolute left-0 right-0 z-[1050] mt-2 w-full bg-white border border-gray-200 rounded-lg shadow-xl max-h-[320px] md:max-h-96 overflow-y-auto"
           style={{ touchAction: "pan-y" }}
         >
+          {/* Recent searches shown when input is empty and focused */}
+          {isFocused && searchValue.trim() === "" && recentSearches.length > 0 && (
+            <div className="py-2 border-b border-gray-100">
+              <div className="flex items-center justify-between px-4 py-1">
+                <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Recent Searches</span>
+                <button
+                  type="button"
+                  onClick={() => { localStorage.removeItem(RECENT_SEARCHES_KEY); setRecentSearches([]); }}
+                  className="text-xs text-purple-500 hover:text-purple-700"
+                >
+                  Clear
+                </button>
+              </div>
+              {recentSearches.map((term, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => { setSearchValue(term); navigate(`/main/search-main?q=${encodeURIComponent(term)}`); setIsFocused(false); }}
+                  className="w-full text-left px-4 py-2.5 hover:bg-purple-50 transition-colors duration-150 flex items-center gap-2 text-sm text-gray-700"
+                >
+                  <FaSearch className="text-gray-300 text-xs flex-shrink-0" />
+                  {term}
+                </button>
+              ))}
+            </div>
+          )}
           {isSearching ? (
             <div className="p-4 text-center">
               <div className="inline-flex items-center gap-2">
@@ -1196,13 +1250,7 @@ const SearchBar = () => {
             <div className="p-4 text-center">
               <p className="text-gray-500 text-sm">No results found</p>
             </div>
-          ) : (
-            <div className="p-4 text-center">
-              <p className="text-gray-500 text-sm">
-                Type at least 3 characters to search...
-              </p>
-            </div>
-          )}
+          ) : null}
         </div>
       )}
     </div>

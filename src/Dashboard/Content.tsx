@@ -11,7 +11,7 @@ const Content1: React.FC = () => {
   // Sidebar starts collapsed by default (desktop)
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isHovering, setIsHovering] = useState(false);
+  const [isHovering] = useState(false);
   // AI Chat Window toggle state - closed by default on mobile
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -20,20 +20,6 @@ const Content1: React.FC = () => {
 
   const onCollapse = (collapsed: boolean) => {
     setIsCollapsed(collapsed);
-  };
-
-  const handleSidebarMouseEnter = () => {
-    if (window.innerWidth >= 768) {
-      // Only on desktop
-      setIsHovering(true);
-    }
-  };
-
-  const handleSidebarMouseLeave = () => {
-    if (window.innerWidth >= 768) {
-      // Only on desktop
-      setIsHovering(false);
-    }
   };
 
   const handleSidebarItemClick = () => {
@@ -62,15 +48,10 @@ const Content1: React.FC = () => {
       setIsMobile(mobile);
 
       if (mobile) {
-        // On mobile: force expanded width so labels are visible
         setIsCollapsed(false);
-        setIsHovering(false);
         if (isAiChatOpen) setIsAiChatOpen(false);
       } else {
-        // On desktop: start collapsed (hover to expand)
         setIsCollapsed(true);
-        setIsHovering(false);
-        // keep AI chat closed by default as per current behavior
         setIsAiChatOpen(false);
       }
     };
@@ -193,8 +174,6 @@ const Content1: React.FC = () => {
             isMobileOpen ? "translate-x-0" : "-translate-x-full"
           } md:translate-x-0
           top-16 md:top-20`}
-        onMouseEnter={handleSidebarMouseEnter}
-        onMouseLeave={handleSidebarMouseLeave}
       >
         <div className="h-full scrollbar-hide">
           <Sidebar
