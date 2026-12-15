@@ -143,8 +143,11 @@ const WriteToUs: React.FC = () => {
     const locationState = (location.state as LocationState) || {};
     const fromOrdersPage = locationState.fromOrdersPage === true;
     const fromTicketHistory = locationState.fromTicketHistory === true;
+    const queryType = new URLSearchParams(location.search).get("type");
 
-    if (locationState.askOxyOffer) {
+    if (queryType) {
+      setAskOxyOffer(queryType);
+    } else if (locationState.askOxyOffer) {
       setAskOxyOffer(locationState.askOxyOffer);
     } else {
       setAskOxyOffer("");
@@ -572,9 +575,31 @@ const WriteToUs: React.FC = () => {
                       name="askOxyOffer"
                       value={askOxyOffer}
                       onChange={(e) => {
-                        setAskOxyOffer(e.target.value);
+                        const selectedQueryType = e.target.value;
+                        setAskOxyOffer(selectedQueryType);
                         if (errors.askOxyOffer) {
                           setErrors((prev) => ({ ...prev, askOxyOffer: "" }));
+                        }
+
+                        const searchParams = new URLSearchParams(location.search);
+                        if (searchParams.has("type")) {
+                          searchParams.delete("type");
+                          navigate(
+                            {
+                              pathname: location.pathname,
+                              search: searchParams.toString()
+                                ? `?${searchParams.toString()}`
+                                : "",
+                              hash: location.hash,
+                            },
+                            {
+                              replace: true,
+                              state: {
+                                ...((location.state as LocationState) || {}),
+                                askOxyOffer: selectedQueryType,
+                              },
+                            },
+                          );
                         }
                       }}
                       className={`w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all bg-gray-50 font-medium cursor-pointer ${
@@ -593,13 +618,15 @@ const WriteToUs: React.FC = () => {
                       <option value="SERVICES">Service Inquiries</option>
                       <option value="BLOGS">Blog Inquiries</option>
                       <option value="WEAREHIRING">Job Inquiries</option>
+                      <option value="TVRADHA">TV Radha Inquiries</option>
                       <option value="JOURNEYS" >League journeys Inquiries </option>
                       {askOxyOffer &&
                         ![
                           "FREESAMPLE",
                           "SERVICES",
                           "BLOGS",
-                          "WEAREHIRING",
+                        "WEAREHIRING",
+                          "TVRADHA",
                           "JOURNEYS"
                         ].includes(askOxyOffer) && (
                           <option value={askOxyOffer} className="text-gray-800">

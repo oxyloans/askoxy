@@ -515,7 +515,7 @@ const GoldRatesPage: React.FC = () => {
                     paddingBottom: 2,
                   }}
                 >
-                  Updates every 5 min
+                
                   {refreshing && (
                     <div
                       style={{

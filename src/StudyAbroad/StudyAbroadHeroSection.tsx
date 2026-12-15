@@ -72,18 +72,18 @@ function StudyAbroadHeroSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
           {/* Left Content */}
           <div
-            className={`lg:col-span-6 space-y-4 sm:space-y-6 text-center lg:text-left transform transition-all duration-700 ease-in-out motion-reduce:transition-none ${
+            className={`lg:col-span-6 space-y-3 sm:space-y-4 text-center lg:text-left transform transition-all duration-700 ease-in-out motion-reduce:transition-none ${
               isVisible
                 ? "translate-x-0 opacity-100"
                 : "-translate-x-10 opacity-0"
             }`}
           >
             <div className="space-y-3 sm:space-y-4">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-extrabold leading-tight tracking-tight">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-4xl xl:text-5xl font-extrabold leading-tight tracking-tight">
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600">
                   {typedText}
                   <span
-                    className={`inline-block w-0.5 sm:w-1 h-6 sm:h-8 lg:h-10 bg-purple-600 ml-1 ${
+                    className={`inline-block w-0.5 sm:w-1 h-6 sm:h-8 lg:h-8 bg-purple-600 ml-1 ${
                       isTypingComplete ? "animate-pulse" : ""
                     }`}
                   ></span>
@@ -91,7 +91,7 @@ function StudyAbroadHeroSection() {
               </h1>
             </div>
 
-            <p className="text-gray-700 text-sm sm:text-base lg:text-lg leading-relaxed max-w-2xl mx-auto lg:mx-0">
+            <p className="text-gray-700 text-sm sm:text-base lg:text-base leading-relaxed max-w-2xl mx-auto lg:mx-0">
               Empower{" "}
               <strong className="text-purple-700">1 million students</strong> to
               study abroad and lead life-changing careers. Our vision is to help
@@ -106,7 +106,7 @@ function StudyAbroadHeroSection() {
             </p>
 
             {/* Highlighted Offers - Direct Display */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3 sm:gap-4 mt-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3 sm:gap-4 mt-3">
               {/* Cashback Offer */}
               <div className="relative group">
                 <div className="absolute -inset-1 bg-gradient-to-r from-green-400 to-emerald-500 rounded-xl blur opacity-75 group-hover:opacity-100 transition duration-300"></div>
@@ -156,10 +156,10 @@ function StudyAbroadHeroSection() {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start pt-4 sm:pt-6">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start pt-2 sm:pt-3">
               <button
                 onClick={handleExploreUniversities}
-                className="bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-black font-bold py-3 sm:py-4 px-6 sm:px-8 rounded-full flex items-center justify-center gap-2 hover:from-yellow-500 hover:via-amber-500 hover:to-yellow-600 shadow-xl hover:shadow-2xl transition-all duration-300 w-full sm:w-auto text-sm sm:text-base transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-yellow-500/50 relative overflow-hidden group"
+                className="bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-black font-bold py-2.5 sm:py-3 px-5 sm:px-6 rounded-full flex items-center justify-center gap-2 hover:from-yellow-500 hover:via-amber-500 hover:to-yellow-600 shadow-xl hover:shadow-2xl transition-all duration-300 w-full sm:w-auto text-sm sm:text-base transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-yellow-500/50 relative overflow-hidden group"
               >
                 <span className="absolute inset-0 bg-gradient-to-r from-yellow-300 to-amber-300 opacity-0 group-hover:opacity-20 transition-opacity duration-300"></span>
                 <Gift className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -168,7 +168,7 @@ function StudyAbroadHeroSection() {
 
               <button
                 onClick={handleFreeConsultation}
-                className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-3 sm:py-4 px-6 sm:px-8 rounded-full hover:from-purple-700 hover:to-indigo-700 flex items-center justify-center gap-2 w-full sm:w-auto text-sm sm:text-base shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 border-2 border-transparent hover:border-purple-300 focus:outline-none focus:ring-4 focus:ring-purple-500/50 relative overflow-hidden group"
+                className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-2.5 sm:py-3 px-5 sm:px-6 rounded-full hover:from-purple-700 hover:to-indigo-700 flex items-center justify-center gap-2 w-full sm:w-auto text-sm sm:text-base shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 border-2 border-transparent hover:border-purple-300 focus:outline-none focus:ring-4 focus:ring-purple-500/50 relative overflow-hidden group"
               >
                 <span className="absolute inset-0 bg-gradient-to-r from-purple-500 to-indigo-500 opacity-0 group-hover:opacity-20 transition-opacity duration-300"></span>
                 Get Started

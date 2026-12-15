@@ -14,6 +14,7 @@ import Support from "./Support";
 import TestScores from "./TestScore";
 import InternshipApplicationDashboard from "./InternshipApplicationDashboard";
 import OfferLetterUploadPage from "./OfferLetterUploadPage";
+import AprilIntakeSection from "./AprilIntakeSection";
 import { Link } from "react-router-dom";
 
 const StudentMainDashboard = () => {
@@ -88,6 +89,13 @@ const StudentMainDashboard = () => {
     switch (activeTab) {
       case "dashboard":
         return <DashboardOverview onNavigate={handleNavigation} />;
+      case "april-intake":
+        return (
+          <AprilIntakeSection
+            embedded
+            onViewApplications={() => handleNavigation("applications")}
+          />
+        );
       case "offer-letter":
         return <OfferLetterUploadPage />;
       case "internship-application":

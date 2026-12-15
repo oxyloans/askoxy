@@ -481,12 +481,13 @@ const AllQueries: React.FC = () => {
             >
               <Option value="ALL">ALL</Option>
               <Option value="FREESAMPLE">RICE QUERIES</Option>
+              <Option value="TVRADHA">TV RADHA QUERIES</Option>
               <Option value="BLOGS">BLOG QUERIES</Option>
               <Option value="SERVICES">SERVICES QUERIES</Option>
               <option value="JOURNEYS">LEAGUE JOURNEYS QUERIES</option>
-              {/* <Option value="LAUNCHAGENTS">AGENT QUERIES</Option> */}
+            {/* <Option value="LAUNCHAGENTS">AGENT QUERIES</Option> 
 
-              {/* <Option value="STUDYABROAD">STUDY ABROAD</Option>
+              <Option value="STUDYABROAD">STUDY ABROAD</Option>
               <Option value="FREERUDRAKSHA">FREE RUDRAKSHA</Option>
               <Option value="FREEAI">FREE AI</Option>
               <Option value="ROTARIAN">ROTARIAN</Option> */}

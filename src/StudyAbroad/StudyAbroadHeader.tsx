@@ -10,6 +10,7 @@ interface StudyAbroadHeaderProps {
   onNavClick: (
     id:
       | "home"
+      | "aprilintake"
       | "offerletter"
       | "workabroad"
       | "universities"
@@ -69,6 +70,7 @@ const StudyAbroadHeader = memo(function StudyAbroadHeader({
     (
       id:
         | "home"
+        | "aprilintake"
         | "offerletter"
         | "workabroad"
         | "universities"
@@ -115,6 +117,7 @@ const StudyAbroadHeader = memo(function StudyAbroadHeader({
     () =>
       [
         { id: "home", label: "Home" },
+        { id: "aprilintake", label: "April Intake 2027" },
         { id: "offerletter", label: "7-Day Offer Letter" },
         { id: "workabroad", label: "Internships" },
         { id: "universities", label: "Universities" },

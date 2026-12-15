@@ -12,6 +12,7 @@ import {
   Percent,
   Home,
   Search,
+  CalendarDays,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -43,6 +44,7 @@ const StudentSidebar: React.FC<SidebarProps> = ({
 
   const sidebarItems = [
     { id: "dashboard", label: "Dashboard", icon: Home },
+    { id: "april-intake", label: "April Intake 2027", icon: CalendarDays, badge: "NEW" },
     { id: "offer-letter", label: "7 Day Offer Letter", icon: GraduationCap, badge: "NEW" },
     { id: "internship-application", label: "Internship Application", icon: GraduationCap },
     {

@@ -506,6 +506,7 @@ import { Send, X } from "lucide-react";
 import StudyAbroadHeader from "./StudyAbroadHeader";
 import StudyAbroadHeroSection from "./StudyAbroadHeroSection";
 import OfferLetterSection from "./components/OfferLetterSection";
+import AprilIntakeSection from "./AprilIntakeSection";
 import CountriesSection from "./CountriesSection";
 import InternshipPage from "./InternshipPage";
 import UniversitiesSection from "./UniversitiesSection";
@@ -541,6 +542,7 @@ interface Message {
 
 type StudyAbroadSectionId =
   | "home"
+  | "aprilintake"
   | "offerletter"
   | "workabroad"
   | "universities"
@@ -637,6 +639,7 @@ export default function StudyAbroadLandingPage() {
   };
 
   const homeRef = useRef<HTMLDivElement>(null);
+  const aprilIntakeRef = useRef<HTMLDivElement>(null);
   const offerLetterRef = useRef<HTMLDivElement>(null);
   const workAbroadRef = useRef<HTMLDivElement>(null);
   const countriesRef = useRef<HTMLDivElement>(null);
@@ -665,6 +668,7 @@ export default function StudyAbroadLandingPage() {
       React.RefObject<HTMLDivElement>
     > = {
       home: homeRef,
+      aprilintake: aprilIntakeRef,
       offerletter: offerLetterRef,
       workabroad: workAbroadRef,
       countries: countriesRef,
@@ -703,6 +707,7 @@ export default function StudyAbroadLandingPage() {
         ref: React.RefObject<HTMLDivElement>;
       }[] = [
         { id: "home", ref: homeRef },
+        { id: "aprilintake", ref: aprilIntakeRef },
         { id: "offerletter", ref: offerLetterRef },
         { id: "workabroad", ref: workAbroadRef },
         { id: "countries", ref: countriesRef },
@@ -777,6 +782,7 @@ export default function StudyAbroadLandingPage() {
       hash &&
       [
         "home",
+        "aprilintake",
         "offerletter",
         "workabroad",
         "countries",
@@ -790,6 +796,7 @@ export default function StudyAbroadLandingPage() {
         scrollToSection(
           hash as
             | "home"
+            | "aprilintake"
             | "offerletter"
             | "workabroad"
             | "countries"
@@ -898,6 +905,9 @@ export default function StudyAbroadLandingPage() {
       <main className="flex-grow">
         <div ref={homeRef} id="home">
           <StudyAbroadHeroSection />
+        </div>
+        <div ref={aprilIntakeRef}>
+          <AprilIntakeSection />
         </div>
         <div ref={offerLetterRef} id="offer-letter">
           <OfferLetterSection />

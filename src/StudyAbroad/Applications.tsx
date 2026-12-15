@@ -17,6 +17,7 @@ import {
   Timer,
   Loader2
 } from "lucide-react";
+import { getIntakeApplications } from "./data/aprilIntakeApplications";
 
 interface Application {
   message: string | null;
@@ -83,6 +84,14 @@ const Applications: React.FC<ApplicationsProps> = ({ onNavigate }) => {
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
+
+  // Applications submitted from the April intake section (one row per university)
+  const intakeRows = getIntakeApplications(getStoredUserId()).flatMap((a) =>
+    a.universities.map((u) => ({ ...u, app: a })),
+  );
+  const filteredIntakeRows = intakeRows.filter((r) =>
+    r.name.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
 
   const statusConfig = {
     "draft": { 
@@ -176,10 +185,10 @@ const Applications: React.FC<ApplicationsProps> = ({ onNavigate }) => {
 
   const getStatusStats = () => {
     const stats = {
-      total: applications.length,
+      total: applications.length + intakeRows.length,
       draft: 0,
       "in-progress": 0,
-      submitted: applications.length, // Assuming all fetched applications are submitted
+      submitted: applications.length + intakeRows.length, // Assuming all fetched applications are submitted
       "under-review": 0,
       accepted: 0,
       rejected: 0,
@@ -252,7 +261,7 @@ const Applications: React.FC<ApplicationsProps> = ({ onNavigate }) => {
               My Applications
             </h3>
             <p className="text-gray-600">
-              Track and manage all your university applications ({totalCount} total)
+              Track and manage all your university applications ({totalCount + intakeRows.length} total)
             </p>
           </div>
           {/* <button className="flex items-center space-x-2 bg-gradient-to-r from-violet-500 to-purple-500 text-white px-6 py-2 rounded-xl hover:from-violet-600 hover:to-purple-600 transition-all duration-300 font-medium">
@@ -319,6 +328,63 @@ const Applications: React.FC<ApplicationsProps> = ({ onNavigate }) => {
 
       {/* Applications List */}
       <div className="space-y-4">
+        {filteredIntakeRows.map((r) => (
+          <div
+            key={`${r.app.leadId}-${r.id}`}
+            className="bg-white rounded-xl shadow-sm border-l-4 border-violet-500 p-6 hover:shadow-md transition-all duration-300"
+          >
+            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+              <div className="flex items-start space-x-4 flex-1">
+                <div className="w-16 h-16 bg-white ring-1 ring-gray-100 rounded-xl flex items-center justify-center p-2 shrink-0">
+                  {r.logo ? (
+                    <img src={r.logo} alt="" className="max-h-full max-w-full object-contain" />
+                  ) : (
+                    <span className="text-2xl">🎓</span>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center gap-3 mb-2">
+                    <h4 className="font-bold text-gray-900 text-lg">{r.name}</h4>
+                    <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                      <Send className="w-3 h-3 mr-1" />
+                      Submitted
+                    </div>
+                  </div>
+                  <p className="text-gray-600 mb-3">
+                    {r.app.studyLevel} · {r.app.intakeLabel}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                    <div>
+                      <span className="text-gray-600">Intake: </span>
+                      <span className="font-medium text-gray-900">
+                        {r.app.intakeLabel.replace(/\s*intake$/i, "")}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600">Country: </span>
+                      <span className="font-medium text-gray-900">{r.app.country}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600">Applied on: </span>
+                      <span className="font-medium text-gray-900">
+                        {new Date(r.app.submittedAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+                  {r.campusCity && (
+                    <div className="mt-2 text-sm">
+                      <span className="text-gray-600">Campus: </span>
+                      <span className="font-medium text-gray-900">{r.campusCity}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="text-sm text-gray-500 lg:text-right">
+                Our counsellor will contact you
+              </div>
+            </div>
+          </div>
+        ))}
         {filteredApplications.map((app) => (
           <div
             key={app.applicationId}
@@ -399,7 +465,7 @@ const Applications: React.FC<ApplicationsProps> = ({ onNavigate }) => {
         ))}
       </div>
 
-     {filteredApplications.length === 0 && !loading && (
+     {filteredApplications.length === 0 && filteredIntakeRows.length === 0 && !loading && (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-12 text-center">
       <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
       <h3 className="text-lg font-medium text-gray-900 mb-2">No applications found</h3>

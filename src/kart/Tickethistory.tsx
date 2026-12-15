@@ -173,7 +173,7 @@ const TicketHistoryPage: React.FC = () => {
         {
           askOxyOfers:
             askOxyOffersFilter ||
-            "FREERUDRAKSHA,FREEAI,JOURNEYS,ROTARIAN,WEAREHIRING,LEGALSERVICES,LAUNCHAGENTS,BLOGS,SERVICES,STUDYABROAD,FREESAMPLE",
+            "FREERUDRAKSHA,FREEAI,JOURNEYS,ROTARIAN,WEAREHIRING,LEGALSERVICES,LAUNCHAGENTS,BLOGS,SERVICES,STUDYABROAD,FREESAMPLE,TVRADHA",
           userId: storedUserId,
           projectType: "ASKOXY",
           queryStatus: selectedStatus,
@@ -628,11 +628,14 @@ const TicketHistoryPage: React.FC = () => {
                     className="w-full mt-1"
                     size="middle"
                   >
+
                     <Option value="FREESAMPLE">RICE QUERIES</Option>
                     <Option value="BLOGS">BLOG QUERIES</Option>
                     <Option value="SERVICES">SERVICES QUERIES</Option>
                     <Option value="WEAREHIRING">JOB QUERIES</Option>
                     <Option value="JOURNEYS">LEAGUE JOURNEYS QUERIES</Option>
+                    <Option value="TVRADHA">TV RADHA QUERIES</Option>
+
                   </Select>
                 </Col>
 
