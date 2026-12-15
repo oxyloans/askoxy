@@ -41,12 +41,12 @@ export const isSilverProduct = (item: any): boolean => {
   if (!item) return false;
   const categoryType = (item.categoryType || "").toString().toUpperCase();
   const categoryName = (item.categoryName || "").toString().toUpperCase();
-  const itemName = (item.itemName || item.title || "").toString().toLowerCase();
+  const catergoryName = (item.catergoryName || "").toString().toUpperCase();
 
   return (
     categoryType === "SILVER" ||
     categoryName === "SILVER" ||
-    itemName.includes("silver")
+    catergoryName === "SILVER"
   );
 };
 

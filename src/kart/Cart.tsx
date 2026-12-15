@@ -310,8 +310,7 @@ const CartPage: React.FC = () => {
       (item as any).category,
     ]
       .filter(Boolean)
-      .some((category) => /SILVER/i.test(String(category))) ||
-    /silver/i.test(item.itemName);
+      .some((category) => /SILVER/i.test(String(category)));
 
   const isSilverCategoryItem = (item: CartItem) => {
     const categories = [
@@ -326,7 +325,7 @@ const CartPage: React.FC = () => {
     if (categories.length > 0) {
       return categories.some((category) => /SILVER/i.test(category));
     }
-    return /silver/i.test(item.itemName);
+    return false;
   };
 
   const hasSilverCategoryItem = cartData.some(
@@ -385,13 +384,11 @@ const CartPage: React.FC = () => {
     };
   }, [cartData, regularCartItems]);
 
-  // Gold and Silver use the distance-fee delivery flow. Prefer the category
-  // returned by the cart API; the name check keeps older cart responses working.
+  // Gold and Silver use the distance-fee delivery flow based on categoryName.
   const isPreciousMetalItem = (item: CartItem) =>
     [item.catergoryName, item.categoryName, (item as any).categoryType, (item as any).category]
       .filter(Boolean)
-      .some((category) => /GOLD|SILVER/i.test(String(category))) ||
-    /gold|silver/i.test(item.itemName);
+      .some((category) => /GOLD|SILVER/i.test(String(category)))
   const hasPreciousMetalItems = (items: CartItem[] = cartData) =>
     items.some(isPreciousMetalItem);
   const isPreciousMetalOnlyCart = (items: CartItem[] = cartData) =>

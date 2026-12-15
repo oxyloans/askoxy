@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
 import web1 from "../assets/img/web1.webp";
 import web2 from "../assets/img/web2.webp";
 import web3 from "../assets/img/web3.webp";
@@ -20,6 +19,7 @@ import BASE_URL from "../Config";
 const WalkInInterviewStepsModal = lazy(
   () => import("./WalkInInterviewStepsModal"),
 );
+
 
 const JOBS_COUNT_API = `${BASE_URL}/marketing-service/campgin/companies-jobs-count`;
 

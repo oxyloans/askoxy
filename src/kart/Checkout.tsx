@@ -294,11 +294,7 @@ const CheckoutPage: React.FC = () => {
       (item as any).category ||
       ""
     ).trim();
-    const itemName = item.itemName || "";
-    return (
-      /GOLD|SILVER/i.test(category) ||
-      /\b(gold|silver)\b/i.test(itemName)
-    );
+    return /GOLD|SILVER/i.test(category);
   };
 
   const isSilverItem = (item: CartItem) =>
@@ -309,8 +305,7 @@ const CheckoutPage: React.FC = () => {
       (item as any).category,
     ]
       .filter(Boolean)
-      .some((category) => /SILVER/i.test(String(category))) ||
-    /silver/i.test(item.itemName);
+      .some((category) => /SILVER/i.test(String(category)));
 
   useEffect(() => {
     let isMounted = true;
@@ -366,14 +361,7 @@ const CheckoutPage: React.FC = () => {
 
   // Gold and Silver categories follow the distance-fee delivery flow.
   const isPreciousMetalOnlyCart = (items: CartItem[]): boolean =>
-    items.length > 0 &&
-    items.every(
-      (item) =>
-        [item.catergoryName, item.categoryName]
-          .filter(Boolean)
-          .some((category) => /GOLD|SILVER/i.test(category!)) ||
-        /gold|silver/i.test(item.itemName)
-    );
+    items.length > 0 && items.every((item) => isPreciousMetalItem(item));
 const getPreciousMetalCategory = (items: CartItem[]): string | null => {
   if (items.length === 0) return null;
 
@@ -381,25 +369,22 @@ const getPreciousMetalCategory = (items: CartItem[]): string | null => {
   let hasSilver = false;
 
   items.forEach((item) => {
-    const category = (item.catergoryName || item.categoryName || "").trim().toUpperCase();
-    const itemName = item.itemName || "";
+    const categories = [
+      item.catergoryName,
+      item.categoryName,
+      item.categoryType,
+      item.category,
+    ]
+      .filter(Boolean)
+      .flatMap((category) => String(category).split(","))
+      .map((category) => category.trim().toUpperCase());
 
-    if (category === "GOLD") {
-      hasGold = true;
-    } else if (category === "SILVER") {
-      hasSilver = true;
-    } else {
-      if (/\bGOLD\b/i.test(itemName)) {
-        hasGold = true;
-      }
-      if (/\bSILVER\b/i.test(itemName)) {
-        hasSilver = true;
-      }
-    }
+    if (categories.includes("GOLD")) hasGold = true;
+    if (categories.includes("SILVER")) hasSilver = true;
   });
 
   console.log("hasGold:", hasGold, "hasSilver:", hasSilver);
-  if (hasGold && hasSilver) return "SILVER,GOLD";
+  if (hasGold && hasSilver) return "GOLD,SILVER";
   if (hasGold) return "GOLD";
   if (hasSilver) return "SILVER";
 
@@ -428,7 +413,7 @@ const getCartCategoryTypes = (items: CartItem[]): string => {
     categories.includes("GOLD") &&
     categories.includes("SILVER")
   ) {
-    return "SILVER,GOLD";
+    return "GOLD,SILVER";
   }
 
   return categories.join(",");
@@ -726,7 +711,11 @@ useEffect(() => {
   useEffect(() => {
     const trans = localStorage.getItem("merchantTransactionId");
     const paymentId = localStorage.getItem("paymentId");
-    if (orderCategory === "GOLD" || orderCategory === "SILVER") {
+    if (
+      orderCategory === "GOLD" ||
+      orderCategory === "SILVER" ||
+      orderCategory === "GOLD,SILVER"
+    ) {
       // console.log("Precious metal order detected. Skipping Cashfree verification.", getPreciousMetalCategory(cartData));
         cashfreePaymentVerification(orderId || "");
       }else if (trans === orderId && paymentId) {
@@ -2297,27 +2286,7 @@ useEffect(() => {
       setLoading(true);
 
       const finalWalletAmount = useWallet ? usedWalletAmount : 0;
-      const orderCategoryName = cartData.some((item) =>
-        [
-          item.catergoryName,
-          item.categoryName,
-          item.categoryType,
-          item.category,
-          item.itemName,
-        ].some((value) => /\bGOLD\b/i.test(String(value || ""))),
-      )
-        ? "GOLD"
-        : cartData.some((item) =>
-              [
-                item.catergoryName,
-                item.categoryName,
-                item.categoryType,
-                item.category,
-                item.itemName,
-              ].some((value) => /\bSILVER\b/i.test(String(value || ""))),
-            )
-          ? "SILVER"
-          : null;
+      const orderCategoryName = getPreciousMetalCategory(cartData);
       console.log(
         "Final Wallet Amount:",
         finalWalletAmount,
