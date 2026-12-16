@@ -27,7 +27,20 @@ interface LocationState {
   // 👇 NEW
   fromTicketHistory?: boolean;
   askOxyOffer?: string;
+  subCategory?: string | null;
+  source?: string | null;
 }
+
+const RADHAKRISHNA_TOPICS = [
+  { value: "JOBS", label: "Jobs" },
+  { value: "LOANS", label: "Loans" },
+  { value: "GOLD", label: "Gold" },
+  { value: "REAL_ESTATE", label: "Real Estate" },
+  { value: "OTHER", label: "Other" },
+] as const;
+
+const isValidRadhaTopic = (value: unknown) =>
+  RADHAKRISHNA_TOPICS.some((topic) => topic.value === value);
 
 const CustomAlert: React.FC<{
   isOpen: boolean;
@@ -67,6 +80,10 @@ const WriteToUs: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
   const location = useLocation();
   const navigate = useNavigate();
+  const entryParams = new URLSearchParams(location.search);
+  const fromRadhakrishnaSite = entryParams.get("source") === "tvradhakrishna";
+  const isNewRadhaInquiry = !id && fromRadhakrishnaSite &&
+    !(location.state as LocationState | null)?.fromOrdersPage;
 
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
   const [cartCount, setCartCount] = useState(0);
@@ -81,7 +98,25 @@ const WriteToUs: React.FC = () => {
   const [showOrderInfo, setShowOrderInfo] = useState(false);
   const [orderInfo, setOrderInfo] = useState({ orderId: "", orderNewId: "" });
   const [isLoading, setIsLoading] = useState(false);
-  const [askOxyOffer, setAskOxyOffer] = useState<string>("");
+  const [askOxyOffer, setAskOxyOffer] = useState<string>(
+    isNewRadhaInquiry ? "TVRADHA" : "",
+  );
+  const [subCategory, setSubCategory] = useState<string>("");
+  const [ticketSource, setTicketSource] = useState<string | null>(null);
+  const [existingQueryLoaded, setExistingQueryLoaded] = useState(!id);
+  const isRadhaInquiry = isNewRadhaInquiry || (!!id && askOxyOffer === "TVRADHA");
+
+  const historyUrl = (offer: string, topic: string) => {
+    const params = new URLSearchParams();
+    if (offer) params.set("offer", offer);
+    if (offer === "TVRADHA" && isValidRadhaTopic(topic)) {
+      params.set("subCategory", topic);
+    }
+    if (fromRadhakrishnaSite && offer === "TVRADHA") {
+      params.set("source", "tvradhakrishna");
+    }
+    return "/main/tickethistory" + (params.toString() ? "?" + params.toString() : "");
+  };
 
   const [profileComplete, setProfileComplete] = useState(true);
 
@@ -145,12 +180,17 @@ const WriteToUs: React.FC = () => {
     const fromTicketHistory = locationState.fromTicketHistory === true;
     const queryType = new URLSearchParams(location.search).get("type");
 
-    if (queryType) {
-      setAskOxyOffer(queryType);
-    } else if (locationState.askOxyOffer) {
-      setAskOxyOffer(locationState.askOxyOffer);
-    } else {
+    const requestedOffer = queryType || locationState.askOxyOffer || "";
+    setSubCategory(id && isValidRadhaTopic(locationState.subCategory)
+      ? locationState.subCategory || "" : "");
+    setTicketSource(id ? locationState.source || null :
+      isNewRadhaInquiry ? "tvradhakrishna.com" : "askoxy.ai");
+    if (isNewRadhaInquiry) {
+      setAskOxyOffer("TVRADHA");
+    } else if (!id && requestedOffer === "TVRADHA") {
       setAskOxyOffer("");
+    } else {
+      setAskOxyOffer(requestedOffer);
     }
     if (!fromOrdersPage) {
       localStorage.removeItem("selectedOrderId");
@@ -204,11 +244,12 @@ const WriteToUs: React.FC = () => {
 
   const fetchExistingQuery = async () => {
     if (!id) return;
-
+    setExistingQueryLoaded(false);
     try {
       const response = await customerApi.get(
         `${BASE_URL}/user-service/write/getQuery/${id}`,
       );
+      if (!response.data) throw new Error("Ticket details not found");
       if (response.data) {
         setFormData((prev) => ({
           ...prev,
@@ -217,9 +258,14 @@ const WriteToUs: React.FC = () => {
         if (response.data.askOxyOfers) {
           setAskOxyOffer(response.data.askOxyOfers);
         }
+        // The stored ticket, not the current URL/filter, owns the metadata.
+        setSubCategory(response.data.subCategory || "");
+        setTicketSource(response.data.source || null);
+        setExistingQueryLoaded(true);
       }
     } catch (error) {
       console.error("Error fetching query:", error);
+      showNotification("Failed to load ticket details. Please reload and try again.", "error");
     }
   };
 
@@ -237,7 +283,11 @@ const WriteToUs: React.FC = () => {
       return false;
     }
 
-    if (!askOxyOffer || !askOxyOffer.trim()) {
+    if (isNewRadhaInquiry && !isValidRadhaTopic(subCategory)) {
+      newErrors.askOxyOffer = "Please select an inquiry type";
+      isValid = false;
+    } else if (!isNewRadhaInquiry &&
+      (!askOxyOffer || !askOxyOffer.trim() || (!id && askOxyOffer === "TVRADHA"))) {
       newErrors.askOxyOffer = "Please select what your query is regarding";
       isValid = false;
     }
@@ -330,6 +380,7 @@ const WriteToUs: React.FC = () => {
   const handleFormSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
+    if (id && !existingQueryLoaded) return;
     if (!validateForm()) return;
 
     setIsSubmitting(true);
@@ -351,7 +402,13 @@ const WriteToUs: React.FC = () => {
 
     const data = {
       adminDocumentId: "",
-      askOxyOfers: askOxyOffer,
+      askOxyOfers: isNewRadhaInquiry ? "TVRADHA" : askOxyOffer,
+      // Record the source for new inquiries and preserve stored metadata on updates.
+      ...(isNewRadhaInquiry
+        ? { subCategory, source: "tvradhakrishna.com" }
+        : id
+          ? { ...(subCategory ? { subCategory } : {}), ...(ticketSource ? { source: ticketSource } : {}) }
+          : { subCategory: null, source: "askoxy.ai" }),
 
       comments: finalQuery,
       email: formData.userEmail,
@@ -380,7 +437,8 @@ const WriteToUs: React.FC = () => {
           query_length: finalQuery.length,
         });
       }
-      const submittedOffer = askOxyOffer;
+      const submittedOffer = isNewRadhaInquiry ? "TVRADHA" : askOxyOffer;
+      const submittedSubCategory = submittedOffer === "TVRADHA" ? subCategory : "";
       setFormData({
         query: "",
         documentName: "",
@@ -390,19 +448,19 @@ const WriteToUs: React.FC = () => {
         whatsappNumber: formData.whatsappNumber,
       });
       setAskOxyOffer("");
+      setSubCategory("");
       showNotification("Query submitted successfully!", "success");
 
       localStorage.removeItem("selectedOrderId");
       localStorage.removeItem("selectedOrderNewId");
 
       navigate(
-        submittedOffer
-          ? `/main/tickethistory?offer=${encodeURIComponent(submittedOffer)}`
-          : "/main/tickethistory",
+        historyUrl(submittedOffer, submittedSubCategory),
         {
           state: {
             askOxyOffer: submittedOffer,
             askOxyOffersFilter: submittedOffer,
+            subCategory: submittedSubCategory,
           },
         }
       );
@@ -445,7 +503,7 @@ const WriteToUs: React.FC = () => {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-10">
               <div className="space-y-2">
                 <h2 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-purple-400">
-                  Write to us
+                  {isRadhaInquiry ? "Write to Radhakrishna" : "Write to us"}
                 </h2>
                 <div className="text-gray-600 text-sm">
                   <p>
@@ -457,13 +515,12 @@ const WriteToUs: React.FC = () => {
               <button
                 onClick={() =>
                   navigate(
-                    askOxyOffer
-                      ? `/main/tickethistory?offer=${encodeURIComponent(askOxyOffer)}`
-                      : "/main/tickethistory",
+                    historyUrl(isNewRadhaInquiry ? "TVRADHA" : askOxyOffer, subCategory),
                     {
                       state: {
                         askOxyOffer,
-                        askOxyOffersFilter: askOxyOffer,
+                        askOxyOffersFilter: isNewRadhaInquiry ? "TVRADHA" : askOxyOffer,
+                        subCategory,
                       },
                     }
                   )
@@ -565,75 +622,117 @@ const WriteToUs: React.FC = () => {
                 <div className="space-y-2">
                   <label
                     htmlFor="askOxyOffer"
-                    className="text-sm font-semibold text-gray-700"
+                    className="text-sm font-bold text-black"
                   >
-                    Query Regarding *
+                    {isRadhaInquiry ? "Write to Radhakrishna *" : "Query Regarding *"}
                   </label>
                   <div className="relative">
-                    <select
-                      id="askOxyOffer"
-                      name="askOxyOffer"
-                      value={askOxyOffer}
-                      onChange={(e) => {
-                        const selectedQueryType = e.target.value;
-                        setAskOxyOffer(selectedQueryType);
-                        if (errors.askOxyOffer) {
+                    {isRadhaInquiry ? (
+                      <select
+                        id="askOxyOffer"
+                        name="subCategory"
+                        value={subCategory}
+                        onChange={(e) => {
+                          setSubCategory(e.target.value);
                           setErrors((prev) => ({ ...prev, askOxyOffer: "" }));
-                        }
-
-                        const searchParams = new URLSearchParams(location.search);
-                        if (searchParams.has("type")) {
-                          searchParams.delete("type");
-                          navigate(
-                            {
-                              pathname: location.pathname,
-                              search: searchParams.toString()
-                                ? `?${searchParams.toString()}`
-                                : "",
-                              hash: location.hash,
-                            },
-                            {
-                              replace: true,
-                              state: {
-                                ...((location.state as LocationState) || {}),
-                                askOxyOffer: selectedQueryType,
-                              },
-                            },
-                          );
-                        }
-                      }}
-                      className={`w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all bg-gray-50 font-medium cursor-pointer ${
-                        !askOxyOffer ? "text-gray-400" : "text-gray-800"
-                      } ${
-                        errors.askOxyOffer
-                          ? "border-red-500"
-                          : "border-gray-200"
-                      }`}
-                      required
-                    >
-                      <option value="" disabled>
-                        Select query type...
-                      </option>
-                      <option value="FREESAMPLE">Rice Inquiries</option>
-                      <option value="SERVICES">Service Inquiries</option>
-                      <option value="BLOGS">Blog Inquiries</option>
-                      <option value="WEAREHIRING">Job Inquiries</option>
-                      <option value="TVRADHA">TV Radha Inquiries</option>
-                      <option value="JOURNEYS" >League journeys Inquiries </option>
-                      {askOxyOffer &&
-                        ![
-                          "FREESAMPLE",
-                          "SERVICES",
-                          "BLOGS",
-                        "WEAREHIRING",
-                          "TVRADHA",
-                          "JOURNEYS"
-                        ].includes(askOxyOffer) && (
-                          <option value={askOxyOffer} className="text-gray-800">
-                            {askOxyOffer}
+                        }}
+                        className={`w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all bg-gray-50 cursor-pointer ${!subCategory ? "text-gray-400 font-medium" : "text-black font-bold"} ${errors.askOxyOffer ? "border-red-500" : "border-gray-200"}`}
+                        required={isNewRadhaInquiry}
+                        disabled={!!id}
+                      >
+                        <option value="" disabled className="text-gray-400 font-normal">
+                          {id ? "Subcategory not recorded" : "Select query type..."}
+                        </option>
+                        {RADHAKRISHNA_TOPICS.map((topic) => (
+                          <option
+                            key={topic.value}
+                            value={topic.value}
+                            className="text-black font-bold"
+                          >
+                            Write to Radhakrishna - {topic.label}
+                          </option>
+                        ))}
+                        {!!id && subCategory && !isValidRadhaTopic(subCategory) && (
+                          <option value={subCategory} className="text-black font-bold">
+                            {subCategory}
                           </option>
                         )}
-                    </select>
+                      </select>
+                    ) : (
+                      <select
+                        id="askOxyOffer"
+                        name="askOxyOffer"
+                        value={askOxyOffer}
+                        onChange={(e) => {
+                          const selectedQueryType = e.target.value;
+                          setAskOxyOffer(selectedQueryType);
+                          if (errors.askOxyOffer) {
+                            setErrors((prev) => ({ ...prev, askOxyOffer: "" }));
+                          }
+
+                          const searchParams = new URLSearchParams(location.search);
+                          if (searchParams.has("type")) {
+                            searchParams.delete("type");
+                            navigate(
+                              {
+                                pathname: location.pathname,
+                                search: searchParams.toString()
+                                  ? `?${searchParams.toString()}`
+                                  : "",
+                                hash: location.hash,
+                              },
+                              {
+                                replace: true,
+                                state: {
+                                  ...((location.state as LocationState) || {}),
+                                  askOxyOffer: selectedQueryType,
+                                },
+                              },
+                            );
+                          }
+                        }}
+                        className={`w-full px-4 py-3 rounded-lg border focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all bg-gray-50 cursor-pointer ${
+                          !askOxyOffer ? "text-gray-400 font-medium" : "text-black font-bold"
+                        } ${
+                          errors.askOxyOffer
+                            ? "border-red-500"
+                            : "border-gray-200"
+                        }`}
+                        required
+                      >
+                        <option value="" disabled className="text-gray-400 font-normal">
+                          Select query type...
+                        </option>
+                        <option value="FREESAMPLE" className="text-black font-bold">
+                          Rice Inquiries
+                        </option>
+                        <option value="SERVICES" className="text-black font-bold">
+                          Service Inquiries
+                        </option>
+                        <option value="BLOGS" className="text-black font-bold">
+                          Blog Inquiries
+                        </option>
+                        <option value="WEAREHIRING" className="text-black font-bold">
+                          Job Inquiries
+                        </option>
+                        <option value="JOURNEYS" className="text-black font-bold">
+                          League journeys Inquiries
+                        </option>
+                        {askOxyOffer &&
+                          ![
+                            "FREESAMPLE",
+                            "SERVICES",
+                            "BLOGS",
+                          "WEAREHIRING",
+                            "TVRADHA",
+                            "JOURNEYS"
+                          ].includes(askOxyOffer) && (
+                            <option value={askOxyOffer} className="text-black font-bold">
+                              {askOxyOffer}
+                            </option>
+                          )}
+                      </select>
+                    )}
                   </div>
                   {errors.askOxyOffer && (
                     <p className="text-sm text-red-500">{errors.askOxyOffer}</p>
@@ -706,7 +805,7 @@ const WriteToUs: React.FC = () => {
 
               <button
                 type="submit"
-                disabled={isSubmitting || !profileComplete}
+                disabled={isSubmitting || !profileComplete || (!!id && !existingQueryLoaded)}
                 className={`
                     mx-auto
                     block
@@ -721,7 +820,7 @@ const WriteToUs: React.FC = () => {
                     shadow-md hover:shadow-lg
                     transform hover:-translate-y-1
                     ${
-                      isSubmitting || !profileComplete
+                      isSubmitting || !profileComplete || (!!id && !existingQueryLoaded)
                         ? "opacity-75 cursor-not-allowed"
                         : ""
                     }

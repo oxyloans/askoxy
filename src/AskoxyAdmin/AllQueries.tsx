@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { sharedApi as axios } from "../utils/axiosInstances";
 import { Layout, Select, Table, Modal, Spin, Button, Image } from "antd";
 import { FileOutlined } from "@ant-design/icons";
@@ -7,6 +7,17 @@ import BASE_URL from "../Config";
 
 const { Content } = Layout;
 const { Option } = Select;
+
+const RADHAKRISHNA_TOPICS = [
+  { value: "JOBS", label: "Jobs" },
+  { value: "LOANS", label: "Loans" },
+  { value: "GOLD", label: "Gold" },
+  { value: "REAL_ESTATE", label: "Real Estate" },
+  { value: "OTHER", label: "Other" },
+] as const;
+
+const radhaTopicLabel = (value?: string | null) =>
+  RADHAKRISHNA_TOPICS.find((topic) => topic.value === value)?.label || value || "Not recorded";
 
 interface Query {
   id: string;
@@ -23,6 +34,8 @@ interface Query {
   name: string;
   projectType: string;
   askOxyOfers: string | null;
+  subCategory?: string | null;
+  source?: string | null;
   queryCount: number;
   userPendingQueries: Array<{
     pendingComments: string;
@@ -40,6 +53,7 @@ const AllQueries: React.FC = () => {
   const [queryStatus, setQueryStatus] = useState<string>("PENDING");
   const [askOxyOffersFilter, setAskOxyOffersFilter] =
     useState<string>("ALL");
+  const [subCategoryFilter, setSubCategoryFilter] = useState<string>("");
   const [queries, setQueries] = useState<Query[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [modalVisible, setModalVisible] = useState<boolean>(false);
@@ -62,7 +76,10 @@ const AllQueries: React.FC = () => {
   };
   // const userId = localStorage.getItem("userId");
 
+  const requestSequence = useRef(0);
+
   const fetchQueries = async () => {
+    const requestId = ++requestSequence.current;
     setLoading(true);
     try {
       const requestPayload: any = {
@@ -73,29 +90,38 @@ const AllQueries: React.FC = () => {
       if (askOxyOffersFilter !== "ALL") {
         requestPayload.askOxyOfers = askOxyOffersFilter;
       }
+      if (askOxyOffersFilter === "TVRADHA" && subCategoryFilter) {
+        requestPayload.subCategory = subCategoryFilter;
+      }
       const response = await axios.post(
         `${BASE_URL}/user-service/write/getAllQueries`,
         requestPayload
       );
+
+      if (requestId !== requestSequence.current) return;
 
      const sortedQueries = [...response.data].sort(
        (a: Query, b: Query) =>
          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
      );
 
-     setQueries(sortedQueries);
+     setQueries(askOxyOffersFilter === "TVRADHA" && subCategoryFilter
+       ? sortedQueries.filter((query: Query) => query.askOxyOfers === "TVRADHA" &&
+           query.subCategory === subCategoryFilter)
+       : sortedQueries);
      
     } catch (error) {
+      if (requestId !== requestSequence.current) return;
       console.error("Error fetching queries:", error);
       setQueries([]);
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchQueries();
-  }, [queryStatus, askOxyOffersFilter]);
+  }, [queryStatus, askOxyOffersFilter, subCategoryFilter]);
 
   const handlePendingClick = (query: Query) => {
     setSelectedQuery(query);
@@ -133,6 +159,8 @@ const AllQueries: React.FC = () => {
       data = {
         adminDocumentId: "",
         askOxyOfers: selectedQuery?.askOxyOfers || "",
+        ...(selectedQuery?.subCategory ? { subCategory: selectedQuery.subCategory } : {}),
+        ...(selectedQuery?.source ? { source: selectedQuery.source } : {}),
         comments: comments,
         email: selectedQuery?.email,
         id: selectedQuery?.id,
@@ -151,6 +179,8 @@ const AllQueries: React.FC = () => {
       data = {
         adminDocumentId: "",
         askOxyOfers: selectedQuery?.askOxyOfers || "",
+        ...(selectedQuery?.subCategory ? { subCategory: selectedQuery.subCategory } : {}),
+        ...(selectedQuery?.source ? { source: selectedQuery.source } : {}),
         comments: comments,
         email: selectedQuery?.email,
         id: selectedQuery?.id,
@@ -233,6 +263,12 @@ const AllQueries: React.FC = () => {
           <div>
             <strong>AskOxy Offer:</strong> {record.askOxyOfers}
           </div>
+          {record.askOxyOfers === "TVRADHA" && (
+            <>
+              <div><strong>Inquiry Type:</strong> {radhaTopicLabel(record.subCategory)}</div>
+              {record.source && <div><strong>Source:</strong> {record.source}</div>}
+            </>
+          )}
         </div>
       ),
     },
@@ -473,7 +509,10 @@ const AllQueries: React.FC = () => {
             <Select
               placeholder="Filter by ASK OXY Offers"
               value={askOxyOffersFilter}
-              onChange={(value) => setAskOxyOffersFilter(value)}
+              onChange={(value) => {
+                setAskOxyOffersFilter(value || "ALL");
+                setSubCategoryFilter("");
+              }}
               className="w-60"
               allowClear
               dropdownStyle={{ borderRadius: "8px" }}
@@ -493,6 +532,22 @@ const AllQueries: React.FC = () => {
               <Option value="ROTARIAN">ROTARIAN</Option> */}
               <Option value="WEAREHIRING">JOB QUERIES</Option>
             </Select>
+            {askOxyOffersFilter === "TVRADHA" && (
+              <Select
+                aria-label="Filter by Radhakrishna inquiry type"
+                placeholder="Filter by Inquiry Type"
+                value={subCategoryFilter}
+                onChange={(value) => setSubCategoryFilter(value)}
+                className="w-60"
+                dropdownStyle={{ borderRadius: "8px" }}
+                style={{ borderRadius: "8px" }}
+              >
+                <Option value="">All Radhakrishna Inquiries</Option>
+                {RADHAKRISHNA_TOPICS.map((topic) => (
+                  <Option key={topic.value} value={topic.value}>{topic.label}</Option>
+                ))}
+              </Select>
+            )}
           </div>
         </div>
 
@@ -564,6 +619,12 @@ const AllQueries: React.FC = () => {
             <h3 className="text-xl font-bold mb-6 text-indigo-800">
               Review the Document
             </h3>
+            {selectedQuery.askOxyOfers === "TVRADHA" && (
+              <div className="mb-4 text-sm text-gray-700">
+                <strong>TVRADHA / {radhaTopicLabel(selectedQuery.subCategory)}</strong>
+                {selectedQuery.source && <p>{selectedQuery.source}</p>}
+              </div>
+            )}
 
             <div className="mb-6 bg-gray-50 p-4 rounded-lg border border-gray-200">
               <div className="flex items-center gap-3 mb-2">

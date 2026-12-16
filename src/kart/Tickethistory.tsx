@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { customerApi } from "../utils/axiosInstance";
 import Footer from "../components/Footer";
@@ -31,6 +31,17 @@ import BASE_URL from "../Config";
 
 const { Option } = Select;
 
+const RADHAKRISHNA_TOPICS = [
+  { value: "JOBS", label: "Jobs" },
+  { value: "LOANS", label: "Loans" },
+  { value: "GOLD", label: "Gold" },
+  { value: "REAL_ESTATE", label: "Real Estate" },
+  { value: "OTHER", label: "Other" },
+] as const;
+
+const radhaTopicLabel = (value?: string | null) =>
+  RADHAKRISHNA_TOPICS.find((topic) => topic.value === value)?.label || value || "Not recorded";
+
 type TicketStatus = "PENDING" | "COMPLETED" | "CANCELLED";
 
 interface Ticket {
@@ -39,6 +50,9 @@ interface Ticket {
   randomTicketId: string;
   name: string;
   query: string;
+  askOxyOfers?: string | null;
+  subCategory?: string | null;
+  source?: string | null;
   date: string;
   comments: string;
   status: TicketStatus;
@@ -89,7 +103,7 @@ const TicketHistoryPage: React.FC = () => {
     searchParams.get("askOxyOffer") ||
     searchParams.get("askOxyOffersFilter");
   const locationState = location.state as
-    | { askOxyOffer?: string; askOxyOffersFilter?: string }
+    | { askOxyOffer?: string; askOxyOffersFilter?: string; subCategory?: string }
     | undefined;
   const initialOffer =
     paramOffer ||
@@ -145,12 +159,12 @@ const TicketHistoryPage: React.FC = () => {
       params.get("askOxyOffersFilter") ||
       (
         location.state as
-          | { askOxyOffer?: string; askOxyOffersFilter?: string }
+          | { askOxyOffer?: string; askOxyOffersFilter?: string; subCategory?: string }
           | undefined
       )?.askOxyOffersFilter ||
       (
         location.state as
-          | { askOxyOffer?: string; askOxyOffersFilter?: string }
+          | { askOxyOffer?: string; askOxyOffersFilter?: string; subCategory?: string }
           | undefined
       )?.askOxyOffer;
     if (offer && offer !== askOxyOffersFilter) {
@@ -163,7 +177,10 @@ const TicketHistoryPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedStatus, askOxyOffersFilter]);
 
+  const requestSequence = useRef(0);
+
   const fetchTickets = async () => {
+    const requestId = ++requestSequence.current;
     setLoading(true);
     setError(null);
 
@@ -180,6 +197,8 @@ const TicketHistoryPage: React.FC = () => {
         },
       );
 
+      if (requestId !== requestSequence.current) return;
+
       const fetchedTickets: Ticket[] = (response.data || []).map(
         (item: any) => ({
           id: item.id,
@@ -187,6 +206,9 @@ const TicketHistoryPage: React.FC = () => {
           createdAt: item.createdAt?.substring(0, 10) || "",
           name: item.email,
           query: item.query,
+          askOxyOfers: item.askOxyOfers ?? (askOxyOffersFilter || null),
+          subCategory: item.subCategory ?? null,
+          source: item.source ?? null,
           comments: item.comments || "",
           date: item.resolvedOn
             ? new Date(item.resolvedOn).toLocaleDateString()
@@ -203,11 +225,12 @@ const TicketHistoryPage: React.FC = () => {
 
       setTickets(fetchedTickets);
     } catch (err) {
+      if (requestId !== requestSequence.current) return;
       console.error(err);
       setError("Failed to fetch tickets. Please try again.");
       message.error("Failed to fetch tickets. Please try again.");
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
     }
   };
 
@@ -227,12 +250,19 @@ const TicketHistoryPage: React.FC = () => {
       return;
     }
 
+    const selectedTicket = tickets.find((ticket) => ticket.id === selectedTicketId);
+    if (!selectedTicket) {
+      message.error("Ticket details are unavailable. Please refresh.");
+      return;
+    }
     setCancelLoader(true);
 
     try {
       await customerApi.post(BASE_URL + "/user-service/write/saveData", {
         adminDocumentId: "",
-        askOxyOfers: "FREESAMPLE",
+        askOxyOfers: selectedTicket.askOxyOfers || "FREESAMPLE",
+        ...(selectedTicket.subCategory ? { subCategory: selectedTicket.subCategory } : {}),
+        ...(selectedTicket.source ? { source: selectedTicket.source } : {}),
         comments: reason,
         email: profileData.email,
         id: selectedTicketId,
@@ -448,6 +478,12 @@ const TicketHistoryPage: React.FC = () => {
 
         return (
           <div className="text-gray-800 text-sm font-medium">
+            {ticket.askOxyOfers === "TVRADHA" && (
+              <div className="mb-1 text-xs text-gray-500">
+                <Tag color="purple">TVRADHA / {radhaTopicLabel(ticket.subCategory)}</Tag>
+                {ticket.source && <span>{ticket.source}</span>}
+              </div>
+            )}
             <p>{ticket.query}</p>
 
             {ticket.userQueryDocumentStatus?.fileName && (
@@ -505,11 +541,13 @@ const TicketHistoryPage: React.FC = () => {
                 navigate(
                   `/main/writetous/${ticket.id}?userQuery=${encodeURIComponent(
                     ticket.query,
-                  )}`,
+                  )}${searchParams.get("source") === "tvradhakrishna" ? "&source=tvradhakrishna" : ""}`,
                   {
                     state: {
                       fromTicketHistory: true,
-                      askOxyOffer: askOxyOffersFilter || "FREESAMPLE",
+                      askOxyOffer: ticket.askOxyOfers || askOxyOffersFilter || "FREESAMPLE",
+                      subCategory: ticket.subCategory,
+                      source: ticket.source,
                     },
                   },
                 )
@@ -570,7 +608,11 @@ const TicketHistoryPage: React.FC = () => {
                   color: "#ffffff",
                 }}
                 size="middle"
-                onClick={() => navigate("/main/writetous")}
+                onClick={() => navigate(
+                  searchParams.get("source") === "tvradhakrishna"
+                    ? "/main/writetous?source=tvradhakrishna"
+                    : "/main/writetous"
+                )}
               >
                 New Ticket
               </Button>
@@ -624,7 +666,9 @@ const TicketHistoryPage: React.FC = () => {
                   <Select
                     placeholder="Filter by Query Type"
                     value={askOxyOffersFilter}
-                    onChange={(value) => setAskOxyOffersFilter(value)}
+                    onChange={(value) => {
+                      setAskOxyOffersFilter(value);
+                    }}
                     className="w-full mt-1"
                     size="middle"
                   >
