@@ -1,0 +1,894 @@
+/* Editorial Career Blog UI (.aij-*) */
+.aij-page, .aij-page * {
+  box-sizing: border-box;
+}
+
+.aij-page {
+  padding-bottom: 64px;
+  color: #1e293b;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* ── Editorial Masthead ── */
+.aij-hero {
+  background: linear-gradient(135deg, #fffdf7 0%, #fef3c7 55%, #f5f3ff 100%);
+  border: 1.5px solid #f3e4b8;
+  border-radius: 20px;
+  padding: 22px 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 6px 24px rgba(180, 130, 0, 0.08);
+}
+
+.aij-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.aij-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.aij-hero-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  background: linear-gradient(135deg, #4a154b, #7c3aed);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(74, 21, 75, 0.24);
+  flex-shrink: 0;
+}
+
+.aij-hero-title {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(22px, 2.8vw, 29px);
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.2;
+}
+
+.aij-hero-sub {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: #475569;
+}
+
+.aij-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.aij-count-pill {
+  background: #4a154b;
+  color: #fef3c7;
+  border-radius: 99px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.aij-refresh-btn {
+  border: 1.5px solid #e2d5b5;
+  background: #ffffff;
+  color: #92400e;
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aij-refresh-btn:hover:not(:disabled) {
+  background: #fffbeb;
+}
+
+.aij-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Search & Query Form ── */
+.aij-filter-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.aij-input-wrap {
+  position: relative;
+}
+
+.aij-input-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 15px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.aij-input {
+  width: 100%;
+  padding: 10px 14px 10px 36px;
+  border: 1.5px solid #e2d5b5;
+  border-radius: 12px;
+  font-size: 13.5px;
+  color: #0f172a;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.aij-input:focus {
+  border-color: #d97706;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+}
+
+.aij-search-btn {
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #102a5c, #1d4ed8);
+  color: #ffffff;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.aij-search-btn:hover {
+  opacity: 0.92;
+}
+
+/* ── Chips ── */
+.aij-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.aij-chips-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-right: 4px;
+}
+
+.aij-chip {
+  border: 1px solid #e2d5b5;
+  background: #ffffff;
+  color: #475569;
+  border-radius: 99px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.aij-chip:hover {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.aij-chip.active {
+  background: #4a154b;
+  border-color: #4a154b;
+  color: #ffffff;
+}
+
+.aij-company-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+/* ── Featured Lead Blog Card (Magazine Hero) ── */
+.aij-featured-card {
+  display: grid;
+  grid-template-columns: minmax(260px, 400px) minmax(0, 1fr);
+  background: #ffffff;
+  border: 1.5px solid #f1e3bc;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.07);
+  margin-bottom: 24px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.aij-featured-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 40px rgba(74, 21, 75, 0.14);
+  border-color: #f59e0b;
+}
+
+.aij-featured-cover {
+  position: relative;
+  min-height: 250px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.aij-cover-watermark {
+  position: absolute;
+  right: -14px;
+  bottom: -24px;
+  font-family: Georgia, serif;
+  font-size: 140px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.09);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.aij-cover-top {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.aij-cat-pill {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 11px;
+  border-radius: 99px;
+}
+
+.aij-read-glass {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(6px);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 99px;
+}
+
+.aij-cover-center {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.aij-monogram-lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  font-family: Georgia, serif;
+  font-weight: 800;
+  font-size: 22px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.aij-featured-body {
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #fffdf8 100%);
+}
+
+.aij-featured-title {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(20px, 2.3vw, 25px);
+  line-height: 1.3;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.aij-featured-excerpt {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.65;
+  color: #334155;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── Editorial Blog Cards Grid ── */
+.aij-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 22px;
+}
+
+.aij-blog-card {
+  background: #ffffff;
+  border: 1.5px solid #ede4cd;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.aij-blog-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(74, 21, 75, 0.12);
+  border-color: #f59e0b;
+}
+
+.aij-card-cover {
+  position: relative;
+  height: 128px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.aij-card-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.aij-blog-title {
+  margin: 0 0 10px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: #0f172a;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.aij-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.aij-loc-pill {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 99px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.aij-loc-pill.remote {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.aij-loc-pill.india {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.aij-salary-pill {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+  border-radius: 99px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.aij-blog-excerpt {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.62;
+  color: #334155;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.aij-blog-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #f3ead3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aij-author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.aij-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.aij-author-text {
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aij-author-text strong {
+  color: #1e293b;
+}
+
+.aij-read-more {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+/* ── Pagination ── */
+.aij-pagination {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.aij-page-btn {
+  border: 1.5px solid #e2d5b5;
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aij-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── Split Blog Reader for Job Detail (Left Cover + Right Scrollable Post) ── */
+.aij-detail-shell {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding-bottom: 60px;
+}
+
+.aij-detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.aij-back-btn {
+  border: 1.5px solid #e2d5b5;
+  background: #fffbeb;
+  color: #92400e;
+  border-radius: 99px;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aij-back-btn:hover {
+  background: #fef3c7;
+}
+
+.aij-apply-cta {
+  border: 0;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  padding: 9px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.28);
+}
+
+.aij-apply-cta:hover {
+  opacity: 0.94;
+  color: #ffffff;
+}
+
+.aij-split-reader {
+  display: grid;
+  grid-template-columns: minmax(270px, 350px) minmax(0, 1fr);
+  background: #ffffff;
+  border: 1.5px solid #f1e3bc;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 14px 42px rgba(15, 23, 42, 0.08);
+  height: min(76vh, 660px);
+  min-height: 460px;
+}
+
+.aij-reader-left {
+  position: relative;
+  height: 100%;
+  padding: 22px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.aij-reader-left-title {
+  margin: 12px 0 6px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  line-height: 1.32;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.aij-reader-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: #f8fafc;
+}
+
+.aij-reader-right {
+  height: 100%;
+  overflow-y: auto;
+  padding: 28px 32px 32px;
+  background: linear-gradient(180deg, #ffffff 0%, #fffdf8 100%);
+  scrollbar-width: thin;
+  scrollbar-color: #d97706 #fef3c7;
+}
+
+.aij-reader-right::-webkit-scrollbar {
+  width: 7px;
+}
+
+.aij-reader-right::-webkit-scrollbar-track {
+  background: #fffbeb;
+}
+
+.aij-reader-right::-webkit-scrollbar-thumb {
+  background: #eab308;
+  border-radius: 99px;
+}
+
+.aij-article-h1 {
+  margin: 10px 0 14px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(22px, 2.5vw, 29px);
+  line-height: 1.26;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.aij-standfirst {
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border-left: 5px solid #d97706;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-radius: 0 12px 12px 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: #1e293b;
+}
+
+.aij-article-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.76;
+  color: #0f172a;
+}
+
+/* Color cards for every Job Description section */
+.aij-jd-card {
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  border-left-width: 5px;
+  background: #f8fafc;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.aij-jd-card.tone-blue {
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+  border-color: #bfdbfe;
+  border-left-color: #2563eb;
+}
+
+.aij-jd-card.tone-emerald {
+  background: linear-gradient(135deg, #ecfdf5 0%, #f8fafc 100%);
+  border-color: #a7f3d0;
+  border-left-color: #059669;
+}
+
+.aij-jd-card.tone-amber {
+  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+  border-color: #fde68a;
+  border-left-color: #d97706;
+}
+
+.aij-jd-card.tone-indigo {
+  background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
+  border-color: #c7d2fe;
+  border-left-color: #4f46e5;
+}
+
+.aij-jd-card.tone-teal {
+  background: linear-gradient(135deg, #f0fdfa 0%, #f8fafc 100%);
+  border-color: #99f6e4;
+  border-left-color: #0d9488;
+}
+
+.aij-jd-card.tone-rose {
+  background: linear-gradient(135deg, #fff1f2 0%, #ffffff 100%);
+  border-color: #fecdd3;
+  border-left-color: #e11d48;
+}
+
+.aij-article-h2 {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid rgba(15, 23, 42, 0.1);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  line-height: 1.3;
+  color: #0f172a;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aij-article-p {
+  margin: 0 0 10px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.aij-article-p:last-child {
+  margin-bottom: 0;
+}
+
+.aij-article-ul {
+  margin: 6px 0 4px;
+  padding-left: 20px;
+  list-style: disc;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.aij-article-ul li {
+  margin-bottom: 7px;
+}
+
+.aij-legal-note {
+  margin-top: 18px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.58;
+  color: #475569;
+}
+
+/* Compact ASKOXY.AI Strip inside every job blog card */
+.aij-card-askoxy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #fdf4ff 0%, #fffbeb 100%);
+  border: 1px solid #e9d5ff;
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.aij-card-askoxy:hover {
+  border-color: #9333ea;
+  background: linear-gradient(90deg, #fae8ff 0%, #fef3c7 100%);
+}
+
+.aij-card-askoxy-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #4a154b;
+}
+
+.aij-card-askoxy-cta {
+  font-size: 11px;
+  font-weight: 700;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+/* ── ASKOXY.AI Portal Promotional Card (in feed & every job post) ── */
+.aij-askoxy-banner {
+  margin-top: 22px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fdf4ff 0%, #fffbeb 65%, #fef3c7 100%);
+  border: 1.5px solid #e9d5ff;
+  border-left: 5px solid #4a154b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  box-shadow: 0 4px 16px rgba(74, 21, 75, 0.08);
+}
+
+.aij-askoxy-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.aij-askoxy-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #4a154b, #7c3aed);
+  color: #fef3c7;
+  font-family: Georgia, serif;
+  font-weight: 800;
+  font-size: 18px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.aij-askoxy-title {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #4a154b;
+}
+
+.aij-askoxy-desc {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.aij-askoxy-btn {
+  border: 0;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #4a154b, #6d28d9);
+  color: #ffffff;
+  padding: 9px 18px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(74, 21, 75, 0.24);
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+.aij-askoxy-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
+  color: #ffffff;
+}
+
+@media (max-width: 900px) {
+  .aij-featured-card,
+  .aij-split-reader {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+  .aij-reader-left {
+    height: auto;
+  }
+  .aij-reader-right {
+    height: auto;
+    overflow-y: visible;
+    padding: 20px 18px 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .aij-filter-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aij-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

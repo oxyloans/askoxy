@@ -27,11 +27,13 @@ import { FALLBACK_RANKINGS } from "../data/rankingsFallbackData";
 // AI automation base — single source of truth for all OxyNews API calls
 const AI = `${BASE_URL}/ai-automation`;
 
-const HF_TOKEN = "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJlYzY3OTExYS1iMmIzLTQ3OTMtODZiMy00ZDIxMjg4ODZmYWYiLCJpYXQiOjE3OTU1ODY4ODksImV4cCI6MTc5NjE5MTY4OX0.3rPmNt4POStbFs5Ao45CYbutehCSgs4JrW_DEQ6F2w1nASsbEIABc2dOB7hlmFPbwbHaa5Yy2NS0Qn1Oo2T1gw";
-
-// Legacy aliases kept for any external imports
+// Shared base URL alias and fallback token for OxyNews APIs
+export const AI_AUTOMATION_BASE_URL = AI;
 export const BASE_URL1 = AI;
 export const RANKINGS_BASE = AI;
+
+export const OXYNEWS_GOLD_JOBS_TOKEN =
+  "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJlYzY3OTExYS1iMmIzLTQ3OTMtODZiMy00ZDIxMjg4ODZmYWYiLCJpYXQiOjE3OTc4MzI2OTYsImV4cCI6MTc5NzgzMzU5Nn0.xlfoVHv4DRF8wxMINKlqtVKhq6BMEZqISzHzmtUJNIjBz0ZmHACpypJWtbgT98CDyvjB8uJCYvCWX2a_qdHFIA";
 
 export interface HFArticle {
   title: string;
@@ -89,7 +91,7 @@ export const getRequestHeaders = (
   isGet = false
 ): Headers => {
   const requestHeaders = new Headers(headers);
-  const accessToken = explicitToken || getAccessToken();
+  const accessToken = explicitToken || getAccessToken() || OXYNEWS_GOLD_JOBS_TOKEN;
 
   // Don't set Content-Type on GET requests — some backends reject it
   if (!isGet && !requestHeaders.has("Content-Type")) {
@@ -104,8 +106,11 @@ export const getRequestHeaders = (
   return requestHeaders;
 };
 
-// GET-specific headers — no Content-Type, with auth token
-const getHeaders = () => getRequestHeaders(undefined, HF_TOKEN, true);
+// GET-specific headers — no Content-Type, with auth token (live user token or fallback)
+const getHeaders = () => getRequestHeaders(undefined, null, true);
+
+export const getGoldJobsHeaders = (isGet = true): Headers =>
+  getRequestHeaders(undefined, OXYNEWS_GOLD_JOBS_TOKEN, isGet);
 
 // Derive a stable SEO slug from an article URL path segment
 export function urlToSlug(url: string): string {

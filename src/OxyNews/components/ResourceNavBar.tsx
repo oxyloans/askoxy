@@ -44,8 +44,8 @@ export default function ResourceNavBar() {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Close the dropdown whenever the route changes (e.g. after picking a link).
-  useEffect(() => { setOpenId(null); setPlatformsOpen(false); }, [location.pathname]);
+  // Close the dropdown whenever the route or query changes (e.g. after picking a link).
+  useEffect(() => { setOpenId(null); setPlatformsOpen(false); }, [location.pathname, location.search]);
 
   // Close on Escape from anywhere.
   useEffect(() => {
@@ -153,13 +153,10 @@ export default function ResourceNavBar() {
             );
           })}
           <Link
-            to="/radhai-news"
-            className="focus-ring flex min-h-7 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-xs font-semibold tracking-wide text-plum-dark transition-colors hover:bg-white/90 border border-ink/10"
+            to="/gold-silver-insights"
+            className="focus-ring flex min-h-7 shrink-0 items-center gap-1 rounded-full bg-white px-3 text-xs font-semibold tracking-wide text-amber-700 transition-colors hover:bg-amber-50 border border-amber-200"
           >
-            <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0 text-violet-500" fill="currentColor">
-              <path d="M12 2a1 1 0 0 1 .95.68l2.05 6.32 6.32 2.05a1 1 0 0 1 0 1.9l-6.32 2.05-2.05 6.32a1 1 0 0 1-1.9 0L8.95 14.95 2.68 12.9a1 1 0 0 1 0-1.9l6.27-2.05L11 2.68A1 1 0 0 1 12 2z"/>
-            </svg>
-            RadhAI News
+            🥇 Gold & Silver Insights
           </Link>
         </div>
       </div>

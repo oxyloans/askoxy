@@ -104,18 +104,14 @@ function ExternalCard({
       className="group flex flex-col bg-white rounded-xl shadow-card hover:shadow-lift transition-shadow duration-300 overflow-hidden h-full"
     >
       <div
-        className="relative overflow-hidden h-[150px]"
-        style={{ background: getCardGradient(article.category) }}
+        className="relative overflow-hidden"
+        style={{ background: getCardGradient(article.category), minHeight: 110 }}
       >
         <img
           src={useRealImage ? article.imageUrl! : FALLBACK_IMG}
           alt={article.title}
-          width="320"
-          height="150"
-          loading="lazy"
-          decoding="async"
           className={`h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 ${showOverlay ? "opacity-20" : ""}`}
-          style={{ display: "block" }}
+          style={{ maxHeight: 180, minHeight: 110, display: "block" }}
           onError={() => setImgError(true)}
         />
         {showOverlay && (
@@ -343,8 +339,8 @@ export default function OxyNewsHomePage() {
             {error && (
               <div className="bg-white border border-ink/10 rounded-lg p-8 text-center">
                 <p className="font-display text-lg text-plum">{error}</p>
-                <p className="text-sm text-ink-faint mt-1 font-mono">
-                  expected at http://localhost:9041/api/ai-automation
+                <p className="text-sm text-ink-faint mt-1">
+                  Please check your connection and refresh to try again.
                 </p>
               </div>
             )}

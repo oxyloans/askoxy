@@ -52,7 +52,12 @@ export const RESOURCE_CATEGORIES: ResourceCategory[] = [
     id: "jobs",
     label: "Jobs",
     links: [
-      { id: "sightsinplus-employment", name: "SightsInPlus Employment", url: "https://www.sightsinplus.com/category/news/employment/", description: "Latest employment news and job market updates", newsSource: "sightsinplus" },
+      { id: "all-ai-jobs", name: "All Jobs", url: "/ai-jobs", description: "Browse all open tech and AI jobs" },
+      { id: "latest-jobs", name: "Latest Jobs", url: "/ai-jobs?view=latest", description: "View the 20 most recently added job openings" },
+      { id: "fresher-jobs", name: "Fresher Jobs", url: "/ai-jobs?view=freshers", description: "Entry-level and fresher job opportunities" },
+      { id: "engineer-jobs", name: "Engineering Roles", url: "/ai-jobs?keyword=engineer", description: "Filter engineering, SRE & software developer roles" },
+      { id: "india-jobs", name: "India Jobs", url: "/ai-jobs?location=India", description: "Tech & engineering openings located in India" },
+      { id: "hyderabad-java-jobs", name: "Java Jobs — Hyderabad", url: "/ai-jobs?keyword=Java&location=Hyderabad", description: "Search Java roles in Hyderabad" },
     ],
   },
 ];

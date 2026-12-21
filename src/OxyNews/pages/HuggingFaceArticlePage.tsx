@@ -12,6 +12,8 @@ function formatDate(iso: string) {
 function cleanHtml(html: string): string {
   const div = document.createElement("div");
   div.innerHTML = html;
+
+  // Remove noise
   div.querySelectorAll("a").forEach(a => {
     if (a.textContent?.trim() === "Back to Articles") a.closest("div")?.remove();
   });
@@ -26,7 +28,6 @@ function cleanHtml(html: string): string {
   div.querySelectorAll("figure").forEach(f => {
     if (!f.querySelector("img") && !f.querySelector("video")) f.remove();
   });
-  // Remove avatar images (upvoter profile pictures)
   div.querySelectorAll("img[src*='cdn-avatars.huggingface.co']").forEach(img => img.remove());
   div.querySelector("h1")?.remove();
   div.querySelectorAll("div, span").forEach(el => {
@@ -40,6 +41,43 @@ function cleanHtml(html: string): string {
     const span = a.querySelector("span:last-child");
     if (span) a.replaceWith(document.createTextNode(span.textContent || ""));
   });
+
+  // Wrap bare text nodes that are long enough to be paragraphs
+  div.childNodes.forEach(node => {
+    if (node.nodeType === Node.TEXT_NODE && (node.textContent?.trim().length ?? 0) > 40) {
+      const p = document.createElement("p");
+      p.textContent = node.textContent;
+      node.replaceWith(p);
+    }
+  });
+
+  // Split large flat divs that contain no block children into paragraphs
+  div.querySelectorAll("div").forEach(d => {
+    const hasBlock = d.querySelector("p, h1, h2, h3, h4, ul, ol, blockquote, pre, figure");
+    if (!hasBlock) {
+      const text = d.textContent?.trim() ?? "";
+      if (text.length > 200) {
+        const sentences = text.match(/[^.!?]+[.!?]+/g) ?? [text];
+        const grouped: string[] = [];
+        let chunk = "";
+        sentences.forEach(s => {
+          chunk += s;
+          if (chunk.length > 300) { grouped.push(chunk.trim()); chunk = ""; }
+        });
+        if (chunk.trim()) grouped.push(chunk.trim());
+        if (grouped.length > 1) {
+          const frag = document.createDocumentFragment();
+          grouped.forEach(g => {
+            const p = document.createElement("p");
+            p.textContent = g;
+            frag.appendChild(p);
+          });
+          d.replaceWith(frag);
+        }
+      }
+    }
+  });
+
   return div.innerHTML;
 }
 
@@ -259,7 +297,25 @@ export default function HuggingFaceArticlePage() {
       </div>
 
       {/* ── Body ── */}
-      <div className="mt-10 max-w-6xl mx-auto">
+      <div className="mt-10 max-w-3xl mx-auto">
+
+        {/* Summary / TL;DR card */}
+        {article.description && (
+          <div className="mb-8 rounded-2xl border-l-4 border-violet-500 bg-violet-50 px-5 py-4">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-violet-500 mb-1">Summary</p>
+            <p className="text-sm leading-relaxed text-slate-700">{article.description}</p>
+          </div>
+        )}
+
+        {/* Reading progress hint */}
+        {article.readingTimeMin > 0 && (
+          <div className="flex items-center gap-2 mb-6 text-xs text-slate-400">
+            <span className="inline-block w-8 h-px bg-slate-200" />
+            <span>{article.readingTimeMin} min read</span>
+            <span className="inline-block flex-1 h-px bg-slate-200" />
+          </div>
+        )}
+
         <div className="hf-prose">
           {cleanedHtml
             ? <div dangerouslySetInnerHTML={{ __html: cleanedHtml }} />
@@ -272,6 +328,14 @@ export default function HuggingFaceArticlePage() {
               </div>
             )
           }
+        </div>
+
+        {/* Read original CTA */}
+        <div className="mt-10 flex justify-center">
+          <a href={article.url} target="_blank" rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-full bg-violet-600 text-white text-sm font-semibold px-6 py-3 hover:bg-violet-700 transition shadow">
+            Read original on Hugging Face ↗
+          </a>
         </div>
       </div>
 
@@ -436,27 +500,35 @@ export default function HuggingFaceArticlePage() {
       )}
 
       <style>{`
-        .hf-prose { font-size: 15px; line-height: 1.85; color: #1e293b; font-family: Georgia, serif; }
-        .hf-prose h2 { font-size: 1.35rem; font-weight: 700; color: #0f172a; margin: 2em 0 0.6em; border-left: 4px solid #7c3aed; padding-left: 1rem; font-family: inherit; }
-        .hf-prose h3 { font-size: 1.1rem; font-weight: 700; color: #1e293b; margin: 1.5em 0 0.4em; font-family: inherit; }
-        .hf-prose h4 { font-size: 0.95rem; font-weight: 600; color: #334155; margin: 1.2em 0 0.3em; font-family: inherit; }
-        .hf-prose p { margin-bottom: 1.1em; }
-        .hf-prose a { color: #7c3aed; font-weight: 600; text-decoration: underline; text-decoration-color: #c4b5fd; text-underline-offset: 2px; word-break: break-word; }
+        .hf-prose { font-size: 16px; line-height: 1.9; color: #1e293b; font-family: Georgia, 'Times New Roman', serif; }
+        .hf-prose > * + * { margin-top: 1.4em; }
+        .hf-prose h2 { font-size: 1.3rem; font-weight: 700; color: #0f172a; margin: 2.2em 0 0.7em; border-left: 4px solid #7c3aed; padding-left: 1rem; font-family: -apple-system, sans-serif; line-height: 1.4; }
+        .hf-prose h3 { font-size: 1.1rem; font-weight: 700; color: #1e293b; margin: 1.8em 0 0.5em; font-family: -apple-system, sans-serif; line-height: 1.4; }
+        .hf-prose h4 { font-size: 0.95rem; font-weight: 600; color: #334155; margin: 1.4em 0 0.4em; font-family: -apple-system, sans-serif; }
+        .hf-prose p { margin-bottom: 1.3em; }
+        .hf-prose p:first-child::first-letter { font-size: 3.2em; font-weight: 700; float: left; line-height: 0.75; margin: 0.08em 0.1em 0 0; color: #7c3aed; font-family: Georgia, serif; }
+        .hf-prose a { color: #7c3aed; font-weight: 600; text-decoration: underline; text-decoration-color: #c4b5fd; text-underline-offset: 3px; word-break: break-word; }
         .hf-prose a:hover { color: #6d28d9; }
-        .hf-prose img { max-width: 100%; max-height: 420px; width: auto; height: auto; border-radius: 10px; margin: 1.4em auto; display: block; border: 1px solid #f1f5f9; object-fit: contain; cursor: default; }
-        .hf-prose figure { margin: 1.4em 0; text-align: center; }
-        .hf-prose figcaption { font-size: 12px; color: #94a3b8; margin-top: 0.4em; font-style: italic; }
-        .hf-prose pre { background: #0f172a; color: #e2e8f0; padding: 1rem 1.2rem; border-radius: 10px; overflow-x: auto; font-size: 13px; margin: 1.2em 0; line-height: 1.65; font-family: monospace; }
-        .hf-prose code { background: #f3f4f6; color: #7c3aed; padding: 1px 5px; border-radius: 4px; font-size: 13px; font-family: monospace; }
+        .hf-prose img { max-width: 100%; max-height: 480px; width: auto; height: auto; border-radius: 12px; margin: 2em auto; display: block; border: 1px solid #f1f5f9; object-fit: contain; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .hf-prose figure { margin: 2em 0; text-align: center; }
+        .hf-prose figcaption { font-size: 12px; color: #94a3b8; margin-top: 0.5em; font-style: italic; font-family: -apple-system, sans-serif; }
+        .hf-prose pre { background: #0f172a; color: #e2e8f0; padding: 1.2rem 1.4rem; border-radius: 12px; overflow-x: auto; font-size: 13px; margin: 1.6em 0; line-height: 1.7; font-family: 'Fira Code', 'Cascadia Code', monospace; }
+        .hf-prose code { background: #f3f4f6; color: #7c3aed; padding: 2px 6px; border-radius: 5px; font-size: 13.5px; font-family: monospace; }
         .hf-prose pre code { background: transparent; color: inherit; padding: 0; }
-        .hf-prose ul, .hf-prose ol { padding-left: 1.4rem; margin-bottom: 1em; }
-        .hf-prose li { margin-bottom: 0.4em; }
-        .hf-prose table { width: 100%; border-collapse: collapse; margin: 1.4em 0; font-size: 13px; display: block; overflow-x: auto; }
-        .hf-prose th { background: #f8fafc; font-weight: 700; padding: 8px 12px; border: 1px solid #e2e8f0; text-align: left; white-space: nowrap; }
-        .hf-prose td { padding: 8px 12px; border: 1px solid #e2e8f0; vertical-align: top; }
-        .hf-prose blockquote { border-left: 4px solid #7c3aed; padding: 0.5rem 1rem; color: #475569; font-style: italic; margin: 1.2em 0; background: #f5f3ff; border-radius: 0 8px 8px 0; }
-        .hf-prose hr { border: none; border-top: 1px solid #f1f5f9; margin: 2em 0; }
+        .hf-prose ul { padding-left: 1.5rem; margin-bottom: 1.2em; list-style: none; }
+        .hf-prose ul li { margin-bottom: 0.55em; padding-left: 0.5em; position: relative; }
+        .hf-prose ul li::before { content: '▸'; position: absolute; left: -1.1em; color: #7c3aed; font-size: 0.8em; top: 0.2em; }
+        .hf-prose ol { padding-left: 1.5rem; margin-bottom: 1.2em; }
+        .hf-prose ol li { margin-bottom: 0.55em; }
+        .hf-prose table { width: 100%; border-collapse: collapse; margin: 1.8em 0; font-size: 13.5px; display: block; overflow-x: auto; font-family: -apple-system, sans-serif; }
+        .hf-prose th { background: #f8fafc; font-weight: 700; padding: 10px 14px; border: 1px solid #e2e8f0; text-align: left; white-space: nowrap; }
+        .hf-prose td { padding: 9px 14px; border: 1px solid #e2e8f0; vertical-align: top; }
+        .hf-prose tr:nth-child(even) td { background: #fafafa; }
+        .hf-prose blockquote { border-left: 4px solid #7c3aed; padding: 0.8rem 1.2rem; color: #475569; font-style: italic; margin: 1.6em 0; background: #f5f3ff; border-radius: 0 10px 10px 0; }
+        .hf-prose hr { border: none; border-top: 2px dashed #e2e8f0; margin: 2.5em 0; }
         .hf-prose div:empty { display: none; }
+        .hf-prose strong { color: #0f172a; font-weight: 700; }
+        .hf-prose em { color: #475569; }
       `}</style>
     </div>
   );

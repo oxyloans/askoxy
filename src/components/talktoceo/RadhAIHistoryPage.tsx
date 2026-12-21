@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   MessageSquare, Search, ChevronRight, ChevronLeft, User, Clock,
   Mic, Globe, RefreshCw, X, AlertCircle, Inbox, Users, Volume2, MessageCircle,
+  Phone, Mail,
 } from "lucide-react";
 import { RadhAIMessageContent } from "./RadhAIMessageContent";
 
@@ -14,13 +15,45 @@ type Conversation = {
   id: number;
   userId: string;
   userName?: string;
+  firstName?: string;
+  lastName?: string;
   mobileNumber?: string;
+  whatsappNumber?: string;
+  phone?: string;
+  contactNumber?: string;
   email?: string;
+  customerEmail?: string;
   title: string;
   mode: "VOICE" | "PUBLIC" | string;
   lastMessageAt: string;
   createdAt: string;
 };
+
+type UserContact = {
+  userName?: string;
+  mobileNumber?: string;
+  email?: string;
+};
+
+const extractContactFromConv = (c: Conversation): UserContact => {
+  const fullName =
+    c.userName?.trim() ||
+    [c.firstName, c.lastName].filter(Boolean).join(" ").trim() ||
+    undefined;
+  const mobile =
+    c.mobileNumber?.trim() ||
+    c.whatsappNumber?.trim() ||
+    c.phone?.trim() ||
+    c.contactNumber?.trim() ||
+    undefined;
+  const email = c.email?.trim() || c.customerEmail?.trim() || undefined;
+  return { userName: fullName, mobileNumber: mobile, email };
+};
+
+const matchesConvQuery = (c: Conversation, q: string): boolean =>
+  [c.userId, c.userName, c.mobileNumber, c.whatsappNumber, c.email, c.title, c.mode]
+    .filter(Boolean)
+    .some((val) => String(val).toLowerCase().includes(q));
 
 type Message = {
   id: number;
@@ -80,6 +113,8 @@ export default function RadhAIHistoryPage() {
   const [speakingMsgId, setSpeakingMsgId] = useState<number | null>(null);
 
   const chatBottomRef = useRef<HTMLDivElement>(null);
+  const profileCacheRef = useRef<Map<string, UserContact>>(new Map());
+  const filterInputRef = useRef("");
 
   const handleSpeak = (msg: Message) => {
     if (!("speechSynthesis" in window)) return;
@@ -110,7 +145,7 @@ export default function RadhAIHistoryPage() {
 
   useEffect(() => {
     setActiveConv(null); setMessages([]); setConvError("");
-    setSearchInput(""); setFilterInput(""); setMobileView("list");
+    setSearchInput(""); setFilterInput(""); filterInputRef.current = ""; setMobileView("list");
     if (!currentUserId) { setConvError("No user ID found. Please log in again."); return; }
     if (tab === "mine") {
       if (isAdmin) loadMyConversations(currentUserId);
@@ -164,6 +199,88 @@ export default function RadhAIHistoryPage() {
     finally { setConvLoading(false); }
   };
 
+  const applyFilterList = (source: Conversation[], queryText: string) => {
+    if (!queryText.trim()) return source;
+    const q = queryText.toLowerCase();
+    return source.filter((c) => matchesConvQuery(c, q));
+  };
+
+  const mergeContactMap = (list: Conversation[]) =>
+    list.map((c) => {
+      const base = extractContactFromConv(c);
+      const cached = c.userId ? profileCacheRef.current.get(c.userId) : undefined;
+      return {
+        ...c,
+        userName: base.userName || cached?.userName,
+        mobileNumber: base.mobileNumber || cached?.mobileNumber,
+        email: base.email || cached?.email,
+      };
+    });
+
+  const enrichUserContacts = async (list: Conversation[], token: string) => {
+    const missingIds = Array.from(
+      new Set(
+        list
+          .filter((c) => {
+            const uid = c.userId?.trim();
+            if (!uid) return false;
+            const existing = extractContactFromConv(c);
+            if (existing.mobileNumber && existing.email && existing.userName) return false;
+            return !profileCacheRef.current.has(uid);
+          })
+          .map((c) => c.userId.trim())
+      )
+    );
+    if (missingIds.length === 0) return;
+
+    const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+    const BATCH_SIZE = 6;
+    let updated = false;
+
+    for (let i = 0; i < missingIds.length; i += BATCH_SIZE) {
+      const batch = missingIds.slice(i, i + BATCH_SIZE);
+      await Promise.allSettled(
+        batch.map(async (uid) => {
+          try {
+            const res = await fetch(
+              `${RAILWAY_BASE}/user-service/customerProfileDetails?customerId=${encodeURIComponent(uid)}`,
+              { headers }
+            );
+            if (!res.ok) return;
+            const raw = await res.json();
+            const d = raw?.data ?? raw ?? {};
+            const fn = (d.firstName || d.userFirstName || d.name || "").trim();
+            const ln = (d.lastName || d.userLastName || "").trim();
+            const resolvedName = (fn && ln ? `${fn} ${ln}` : fn || ln).trim() || undefined;
+            const resolvedMobile =
+              (d.mobileNumber || d.whatsappNumber || d.alterMobileNumber || d.mobile || "").trim() || undefined;
+            const resolvedEmail = (d.email || d.customerEmail || "").trim() || undefined;
+            profileCacheRef.current.set(uid, {
+              userName: resolvedName,
+              mobileNumber: resolvedMobile,
+              email: resolvedEmail,
+            });
+            updated = true;
+          } catch {
+            // Skip failed single profile lookup gracefully
+          }
+        })
+      );
+
+      if (updated) {
+        setAllConversations((prev) => {
+          const enriched = mergeContactMap(prev);
+          setFilteredAll(applyFilterList(enriched, filterInputRef.current));
+          setActiveConv((cur) => {
+            if (!cur) return cur;
+            return enriched.find((x) => x.id === cur.id) ?? cur;
+          });
+          return enriched;
+        });
+      }
+    }
+  };
+
   const loadAllConversations = async () => {
     setConvLoading(true); setConvError("");
     setAllConversations([]); setFilteredAll([]);
@@ -176,29 +293,24 @@ export default function RadhAIHistoryPage() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const list: Conversation[] = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
-      const publicOnly = list.filter(
-        (c) => (c.mode || "").toUpperCase() !== "OWNER" && c.userId !== currentUserId
+      const publicOnly = mergeContactMap(
+        list.filter((c) => (c.mode || "").toUpperCase() !== "OWNER" && c.userId !== currentUserId)
       );
       setAllConversations(publicOnly);
-      setFilteredAll(publicOnly);
-      if (publicOnly.length === 0) setConvError("No user conversations found.");
+      setFilteredAll(applyFilterList(publicOnly, filterInputRef.current));
+      if (publicOnly.length === 0) {
+        setConvError("No user conversations found.");
+      } else {
+        void enrichUserContacts(publicOnly, token);
+      }
     } catch (e: any) { setConvError(e?.message || "Failed to load. Check backend connection."); }
     finally { setConvLoading(false); }
   };
 
   const handleFilterChange = (value: string) => {
+    filterInputRef.current = value;
     setFilterInput(value); setActiveConv(null); setMessages([]);
-    if (!value.trim()) { setFilteredAll(allConversations); return; }
-    const q = value.toLowerCase();
-    setFilteredAll(allConversations.filter(
-      (c) =>
-        c.userId?.toLowerCase().includes(q) ||
-        c.userName?.toLowerCase().includes(q) ||
-        c.mobileNumber?.toLowerCase().includes(q) ||
-        c.email?.toLowerCase().includes(q) ||
-        c.title?.toLowerCase().includes(q) ||
-        c.mode?.toLowerCase().includes(q)
-    ));
+    setFilteredAll(applyFilterList(allConversations, value));
   };
 
   const loadMessages = async (conv: Conversation) => {
@@ -386,10 +498,30 @@ export default function RadhAIHistoryPage() {
                     <p className="truncate text-[12px] font-semibold text-slate-800 sm:text-[13px]">
                       {conv.title || "Untitled"}
                     </p>
-                    {tab === "all" && (conv.userName || conv.mobileNumber || conv.email) && (
-                      <p className="truncate text-[10px] font-semibold text-slate-600 mt-0.5">
-                        {conv.userName || conv.mobileNumber || conv.email}
-                      </p>
+                    {tab === "all" && (conv.userName || conv.mobileNumber || conv.email || conv.userId) && (
+                      <div className="mt-1 space-y-0.5 text-[10px] text-slate-600">
+                        {conv.userName && (
+                          <p className="truncate font-semibold text-slate-700 flex items-center gap-1">
+                            <User size={9} className="shrink-0 text-indigo-500" />
+                            <span className="truncate">{conv.userName}</span>
+                          </p>
+                        )}
+                        {conv.mobileNumber && (
+                          <p className="truncate font-medium text-emerald-700 flex items-center gap-1">
+                            <Phone size={9} className="shrink-0 text-emerald-600" />
+                            <span className="truncate">{conv.mobileNumber}</span>
+                          </p>
+                        )}
+                        {conv.email && (
+                          <p className="truncate text-slate-500 flex items-center gap-1">
+                            <Mail size={9} className="shrink-0 text-slate-400" />
+                            <span className="truncate">{conv.email}</span>
+                          </p>
+                        )}
+                        {!conv.userName && !conv.mobileNumber && !conv.email && conv.userId && (
+                          <p className="truncate text-[9px] text-slate-400">ID: {conv.userId}</p>
+                        )}
+                      </div>
                     )}
                     <div className="mt-1 flex items-center gap-1.5">
                       <span className={`rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide sm:text-[9px] ${modeBadgeColors(conv.mode)}`}>
@@ -439,26 +571,56 @@ export default function RadhAIHistoryPage() {
             instead of fighting it for the same pixel row. `backdrop-blur` (no shadow)
             keeps it reading as part of the same surface rather than a second header. */}
         {activeConv && (
-          <div className="sticky top-14 lg:static z-20 flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white/95 backdrop-blur-sm px-3 py-2">
-            <button
-              onClick={handleBack}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 active:bg-slate-200 lg:hidden"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] ${modeColors(activeConv.mode)}`}>
-              {modeIcon(activeConv.mode, 12)}
-            </span>
-            <p className="min-w-0 flex-1 truncate text-[12px] font-semibold text-slate-700">
-              {activeConv.title || "Untitled"}
-              <span className="ml-2 text-[10px] font-normal text-slate-400">
-                · {fmtShort(activeConv.lastMessageAt || activeConv.createdAt)}
+          <div className="sticky top-14 lg:static z-20 shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur-sm px-3 py-2">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleBack}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 active:bg-slate-200 lg:hidden"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] ${modeColors(activeConv.mode)}`}>
+                {modeIcon(activeConv.mode, 12)}
               </span>
-            </p>
-            {messages.length > 0 && (
-              <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-semibold text-slate-500">
-                {messages.length} msg{messages.length !== 1 ? "s" : ""}
-              </span>
+              <p className="min-w-0 flex-1 truncate text-[12px] font-semibold text-slate-700">
+                {activeConv.title || "Untitled"}
+                <span className="ml-2 text-[10px] font-normal text-slate-400">
+                  · {fmtShort(activeConv.lastMessageAt || activeConv.createdAt)}
+                </span>
+              </p>
+              {messages.length > 0 && (
+                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-semibold text-slate-500">
+                  {messages.length} msg{messages.length !== 1 ? "s" : ""}
+                </span>
+              )}
+            </div>
+            {tab === "all" && (activeConv.userName || activeConv.mobileNumber || activeConv.email || activeConv.userId) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-8 lg:pl-8 text-[11px]">
+                {activeConv.userName && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700">
+                    <User size={10} /> {activeConv.userName}
+                  </span>
+                )}
+                {activeConv.mobileNumber && (
+                  <a
+                    href={`tel:${activeConv.mobileNumber}`}
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 hover:bg-emerald-100"
+                  >
+                    <Phone size={10} /> {activeConv.mobileNumber}
+                  </a>
+                )}
+                {activeConv.email && (
+                  <a
+                    href={`mailto:${activeConv.email}`}
+                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700 hover:bg-slate-200"
+                  >
+                    <Mail size={10} /> {activeConv.email}
+                  </a>
+                )}
+                {activeConv.userId && (
+                  <span className="text-[10px] text-slate-400">User ID: {activeConv.userId}</span>
+                )}
+              </div>
             )}
           </div>
         )}

@@ -7,6 +7,12 @@ import { useTokenRefresh } from "./utils/useTokenRefresh";
 import { useTaskTokenExpiry } from "./utils/taskTokenManager";
 import { useGtagPageView } from "./Pages/Auth/useGtagPageView";
 import DynamicSEO from "./seo/DynamicSEO";
+import AIJobDetailPage from "./OxyNews/pages/AIJobDetailPage";
+import AIJobsPage from "./OxyNews/pages/AIJobsPage";
+import GoldSilverInsightsPage from "./OxyNews/pages/GoldSilverInsightsPage";
+import GoldAccuracyReviewDetailPage from "./OxyNews/pages/GoldAccuracyReviewDetailPage";
+import GoldBlogPage from "./OxyNews/pages/GoldBlogView";
+import GoldReportDetailPage from "./OxyNews/pages/GoldReportDetailPage";
 
 // ─── Route Components Converted to Lazy for Performance & Bundle Splitting ───
 const SalariedBorrowerChatPage = lazy(() => import("./components/SalariedBorrowerChatPage"));
@@ -1250,7 +1256,7 @@ const App: React.FC = () => {
               <Route path="/oxybfsai" element={<Billing />} />
               <Route path="/oxybfsai-landing" element={<Finvide3DLanding />} />
               <Route path="/oxycommunity" element={<CommunityAuthGate />} />
-              <Route element={<OxyLayout />}>
+              {/* <Route element={<OxyLayout />}>
               <Route
   path="/oxynews"
   element={
@@ -1266,12 +1272,10 @@ const App: React.FC = () => {
                   path="/resources/:categoryId/:resourceId"
                   element={<ResourcePage />}
                 />
-                {/* Canonical SEO-friendly external news routes under /oxynews/ */}
                 <Route
                   path="/oxynews/:sourceName/:id"
                   element={<ExternalArticlePage />}
                 />
-                {/* Legacy /news/ routes — redirect to /oxynews/ */}
                 <Route
                   path="/news/:sourceName/:id"
                   element={<ExternalArticlePage />}
@@ -1284,6 +1288,33 @@ const App: React.FC = () => {
                 <Route path="/rankings/:provider/:model" element={<ModelRankPage basePath="/rankings" />} />
                 <Route path="/rankings/:provider/:model/*" element={<ModelRankPage basePath="/rankings" />} />
                 <Route path="/rankings/*" element={<RankingsRoutes />} />
+              </Route> */}
+              <Route element={<OxyLayout />}>
+                <Route path="/oxynews" element={<OxyNewsHomePage />} />
+                <Route path="/article/:id" element={<ArticlePage />} />
+                <Route path="/oxynews/:slug" element={<ArticlePage />} />
+                <Route path="/explore" element={<ExplorePage />} />
+                <Route
+                  path="/resources/:categoryId/:resourceId"
+                  element={<ResourcePage />}
+                />
+                <Route
+                  path="/oxynews/:sourceName/:id"
+                  element={<ExternalArticlePage />}
+                />
+                <Route
+                  path="/news/:sourceName/:id"
+                  element={<ExternalArticlePage />}
+                />
+                <Route path="/radhai-news" element={<RadhaiNewsPage />} />
+                <Route path="/rbi-news" element={<RBINewsPage />} />
+                <Route path="/irdai-news" element={<IRDAINewsPage />} />
+                <Route path="/gold-silver-insights" element={<GoldSilverInsightsPage />} />
+                <Route path="/gold-silver-insights/accuracy-review/:id" element={<GoldAccuracyReviewDetailPage />} />
+                <Route path="/gold-silver-insights/:id/blog" element={<GoldBlogPage />} />
+                <Route path="/gold-silver-insights/:id" element={<GoldReportDetailPage />} />
+                <Route path="/ai-jobs" element={<AIJobsPage />} />
+                <Route path="/ai-jobs/:id" element={<AIJobDetailPage />} />
               </Route>
               {/* OXY BFSAI Engine — full layout with fixed header */}
               <Route element={<FinvibeLayout />}>
