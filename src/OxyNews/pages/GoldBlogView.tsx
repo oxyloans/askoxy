@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { AI_AUTOMATION_BASE_URL, getGoldJobsHeaders } from "../lib/api";
+import {
+  AI_AUTOMATION_BASE_URL,
+  getGoldJobsHeaders,
+} from "../lib/api";
 import bannerImg from "./assets/banner.jpg";
+import exploreGoldCoin from "./assets/explore-gold-coin.png";
+import exploreSilverCoin from "./assets/explore-silver-coin.png";
 import {
   cleanUserFriendlyText,
   decodeHtmlEntities,
   formatDate,
   friendlySiteName,
+  renderOxyGoldBrand,
   type GoldReport,
 } from "./GoldSilverInsightsPage";
 import {
@@ -50,7 +56,7 @@ function estimateReadMinutes(text: string): number {
 }
 
 function formatBlogTitle(rawTitle?: string): string {
-  if (!rawTitle) return "Daily Gold & Silver Update";
+  if (!rawTitle) return "Daily Gold & Silver Insight";
   const cleaned = normalizeNextDayForecastLabels(decodeHtmlEntities(rawTitle)).replace(/[*_`#]+/g, "").trim();
   const letters = cleaned.replace(/[^A-Za-z]/g, "");
   const upperCount = cleaned.replace(/[^A-Z]/g, "").length;
@@ -63,9 +69,9 @@ function formatBlogTitle(rawTitle?: string): string {
         if (keepUpper.has(up)) return up;
         return w.charAt(0).toUpperCase() + w.slice(1);
       })
-      .replace(/\boxygold\.ai\b/gi, "OXYGold.ai");
+      .replace(/\boxygold\.ai\b/gi, "OXYGOLD.AI");
   }
-  return cleaned;
+  return cleaned.replace(/\boxygold\.ai\b/gi, "OXYGOLD.AI");
 }
 
 function curateBlogSection(num: number, text: string): string | null {
@@ -122,9 +128,18 @@ function extractSourceChips(text: string): { label: string; url: string }[] {
   return chips;
 }
 
+function GoldSilverCoinsIcon() {
+  return (
+    <div className="oblog-explore-coins" aria-hidden="true">
+      <img src={exploreGoldCoin} alt="" className="oblog-coin-img gold" />
+      <img src={exploreSilverCoin} alt="" className="oblog-coin-img silver" />
+    </div>
+  );
+}
+
 export function GoldBlogArticle({
   report,
-  backLabel = "← Back to Blogs",
+  backLabel = "← Back to Insights",
   onBackToPreviews,
 }: {
   report: GoldReport;
@@ -172,7 +187,7 @@ export function GoldBlogArticle({
         {/* Left Side: Fixed Full Blog Image */}
         <div className="oblog-left-media">
           <div className="oblog-left-top">
-            <span className="oblog-cat-pill">OXYGold Blog</span>
+            <span className="oblog-cat-pill">OXYGOLD.AI Insights</span>
             <span className="oblog-read-pill">⏱ {readMins} min read</span>
           </div>
           <div className="oblog-left-img-frame">
@@ -187,7 +202,7 @@ export function GoldBlogArticle({
           </div>
           <div className="oblog-left-bottom">
             <span className="oblog-pub-tag">Published</span>
-            <p className="oblog-left-caption">{titleText}</p>
+            <p className="oblog-left-caption">{renderOxyGoldBrand(titleText)}</p>
             {dateStr && <div className="oblog-left-date">📅 {dateStr}</div>}
           </div>
         </div>
@@ -201,27 +216,32 @@ export function GoldBlogArticle({
               <span>• ⏱ {readMins} min read</span>
             </div>
 
-            <h1 className="oblog-h1">{titleText}</h1>
+            <h1 className="oblog-h1">{renderOxyGoldBrand(titleText)}</h1>
 
-            {standfirst && <p className="oblog-standfirst">{standfirst}</p>}
-
-            <div className="oblog-byline-bar">
-              <div className="oblog-author">
-                <span className="oblog-avatar">O</span>
-                <div>
-                  <span className="oblog-author-name">OXYGold.ai</span>
-                  <span className="oblog-author-role">Daily Gold &amp; Silver Update</span>
-                </div>
-              </div>
-              {dateStr && (
-                <span style={{ fontSize: 11.5, color: "#64748b", fontWeight: 600 }}>
-                  Scroll to read ↓
-                </span>
-              )}
-            </div>
+            {standfirst && <p className="oblog-standfirst">{renderOxyGoldBrand(standfirst)}</p>}
           </header>
 
           <div className="oblog-body">
+            <div className="oblog-explore-card">
+              <div className="oblog-explore-info">
+                <GoldSilverCoinsIcon />
+                <div>
+                  <span className="oblog-explore-title">Explore Gold &amp; Silver</span>
+                  <span className="oblog-explore-sub">
+                    Track gold &amp; silver and explore opportunities on <span className="grd-oxygold-brand">OXYGOLD.AI</span>
+                  </span>
+                </div>
+              </div>
+              <a
+                href="https://www.oxygold.ai/"
+                target="_blank"
+                rel="noreferrer"
+                className="oblog-explore-btn"
+              >
+                OXYGOLD.AI ↗
+              </a>
+            </div>
+
             {curatedNums.length > 0 ? (
               curatedNums.map(num => {
                 const text = curateBlogSection(num, sectionsByNum[num] || "");
@@ -306,14 +326,14 @@ export default function GoldBlogPage() {
       }
       if (!found) {
         const repRes = await fetch(`${REPORT_API_BASE}/${id}`, { headers: getGoldJobsHeaders(true) });
-        if (!repRes.ok) throw new Error("Could not load this blog post right now. Please try again.");
+        if (!repRes.ok) throw new Error("Could not load this insight right now. Please try again.");
         const repBody = await repRes.json();
         found = repBody.data ?? repBody;
       }
-      if (!found) throw new Error("This blog post is not available right now.");
+      if (!found) throw new Error("This insight is not available right now.");
       setReport(found);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load this blog post right now. Please try again.");
+      setError(e instanceof Error ? e.message : "Could not load this insight right now. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -329,7 +349,7 @@ export default function GoldBlogPage() {
     }
   }, [id, location.state, load]);
 
-  if (loading) return <div className="grd-state">Loading blog…</div>;
+  if (loading) return <div className="grd-state">Loading insight…</div>;
   if (error) return <div className="grd-state"><span>{error}</span><button onClick={load}>Retry</button></div>;
   if (!report) return null;
 
@@ -337,7 +357,7 @@ export default function GoldBlogPage() {
     <div style={{ paddingBottom: 60 }}>
       <GoldBlogArticle
         report={report}
-        backLabel="← Back to Blogs"
+        backLabel="← Back to Insights"
         onBackToPreviews={() => navigate("/gold-silver-insights")}
       />
     </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { AI_AUTOMATION_BASE_URL, getGoldJobsHeaders } from "../lib/api";
 import bannerImg from "./assets/banner.jpg";
@@ -19,15 +19,6 @@ export interface GoldReport {
   blogUrl?: string;
   blogPostId?: string;
   errorMessage?: string;
-  [key: string]: any;
-}
-
-export interface GoldAccuracyReview {
-  id: string | number;
-  sessionDate?: string;
-  content?: string;
-  createdAt?: string;
-  updatedAt?: string;
   [key: string]: any;
 }
 
@@ -113,11 +104,51 @@ export function cleanUserFriendlyText(raw: string): string {
       .replace(/^#{1,6}\s*/gm, "")
       .replace(/[*_`~]+/g, "")
       .replace(/\bStatus\s*:\s*(?:ACTUAL|REPORTED|LIVE|RECEIVED|DRAFT|VERIFIED|OK|N\/A|PENDING)\b/gi, " ")
-      .replace(/\b(?:Live\s+)?research\s+snapshot\s*[:—–-]*\s*/gi, "")
+      .replace(/\b(?:Live\s+)?research\s+snapshot\s*(?:[:—–-]+\s*|\bfor\s+)?/gi, "")
+      .replace(/^for\s+(?=(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|\d))/i, "")
+      .replace(/\s+at\s+\d{1,2}:\d{2}(?:\s*(?:AM|PM))?(?:\s*(?:IST|UTC|GMT))?\b/gi, "")
+      .replace(/\binternational bullion\b/gi, "global prices")
+      .replace(/\bIBJA benchmark\b/gi, "IBJA")
+      .replace(/\bfundamental analysis\b/gi, "key drivers")
+      .replace(/\btechnical analysis\b/gi, "price levels")
+      .replace(/\bnext-day forecast\b/gi, "next-day outlook")
       .replace(/\s+[—–-]\s+[—–-]\s+/g, " — ")
       .replace(/\(\s*\)/g, "")
+      .replace(/\boxygold\.ai\b/gi, "OXYGOLD.AI")
       .replace(/\s+/g, " ")
       .trim()
+  );
+}
+
+export function normalizeDateKey(val: string | null | undefined): string {
+  if (!val) return "";
+  const trimmed = String(val).trim();
+  const iso = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
+  if (iso) return iso[1];
+  const d = new Date(trimmed);
+  if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+  return trimmed;
+}
+
+export function renderOxyGoldBrand(text: string): ReactNode {
+  if (!text || !/oxygold\.ai/i.test(text)) return text;
+  const parts = text.split(/(oxygold\.ai)/gi);
+  return (
+    <>
+      {parts.map((part, idx) =>
+        /^oxygold\.ai$/i.test(part) ? (
+          <span
+            key={idx}
+            className="grd-oxygold-brand"
+            style={{ fontWeight: 800, letterSpacing: "0.02em" }}
+          >
+            OXYGOLD.AI
+          </span>
+        ) : (
+          <Fragment key={idx}>{part}</Fragment>
+        )
+      )}
+    </>
   );
 }
 
@@ -150,7 +181,7 @@ function BlogCard({
   onClick: () => void;
 }) {
   const dateStr = formatDate(report.reportDate ?? report.createdAt);
-  const titleText = cleanUserFriendlyText(report.title || "") || "Daily Gold & Silver Blog";
+  const titleText = cleanUserFriendlyText(report.title || "") || "Daily Gold & Silver Insight";
   const rawSnippet = report.summary || report.htmlContent || "";
   const cleanedSnippet = cleanUserFriendlyText(rawSnippet)
     .replace(/^\d+\.\s*(?:Market Comparison|Prices|Summary)\s*/i, "")
@@ -184,7 +215,7 @@ function BlogCard({
         />
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,.45) 0%, transparent 60%)" }} />
         <span style={{ position: "absolute", bottom: 8, left: 10, background: "#fef3c7", color: "#92400e", borderRadius: 99, padding: "2px 10px", fontSize: 11, fontWeight: 700 }}>
-          Blog
+          Insight
         </span>
         {dateStr && (
           <span style={{ position: "absolute", bottom: 8, right: 10, fontSize: 10, color: "#fff", fontWeight: 600, background: "rgba(0,0,0,.45)", borderRadius: 6, padding: "2px 7px" }}>
@@ -195,19 +226,19 @@ function BlogCard({
       <div style={{ padding: "16px 18px 18px", display: "flex", flexDirection: "column", flex: 1 }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
           <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#1c1917", lineHeight: 1.45, flex: 1 }}>
-            {titleText}
+            {renderOxyGoldBrand(titleText)}
           </h3>
         </div>
 
         {snippet && (
           <p style={{ margin: 0, fontSize: 12, color: "#78716c", lineHeight: 1.6, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" as any, overflow: "hidden" }}>
-            {snippet}{cleanedSnippet.length > 160 ? "…" : ""}
+            {renderOxyGoldBrand(snippet)}{cleanedSnippet.length > 160 ? "…" : ""}
           </p>
         )}
 
         <div style={{ marginTop: "auto", paddingTop: 12, display: "flex", alignItems: "center", justifyContent: "flex-end" }}>
           <span style={{ fontSize: 12, fontWeight: 700, color: "#d97706", display: "flex", alignItems: "center", gap: 4 }}>
-            Read Blog →
+            Review Insights →
           </span>
         </div>
       </div>
@@ -227,13 +258,13 @@ export default function GoldSilverInsightsPage() {
     setError("");
     try {
       const res = await fetch(PUBLISHED_API_URL, { headers: getGoldJobsHeaders(true) });
-      if (!res.ok) throw new Error("Could not load blogs right now. Please try again.");
+      if (!res.ok) throw new Error("Could not load insights right now. Please try again.");
       const body = await res.json();
       const data: GoldReport[] = Array.isArray(body) ? body : body.data ?? body.content ?? body.reports ?? [];
       data.sort((a, b) => (b.reportDate ?? b.createdAt ?? "") > (a.reportDate ?? a.createdAt ?? "") ? 1 : -1);
       setBlogs(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load blogs right now. Please try again.");
+      setError(e instanceof Error ? e.message : "Could not load insights right now. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -252,7 +283,7 @@ export default function GoldSilverInsightsPage() {
 
   return (
     <div style={{ paddingBottom: 60 }}>
-      <style>{`@keyframes gs-skel { 0%{background-position:200% 0} 100%{background-position:-200% 0} }`}</style>
+      <style>{`@keyframes gs-skel { 0%{background-position:200% 0} 100%{background-position:-200% 0} } .grd-oxygold-brand { color: #4f46e5; font-weight: 800; letter-spacing: 0.02em; } h3 .grd-oxygold-brand { color: #d97706; }`}</style>
 
       {/* Header */}
       <div style={{ marginBottom: 18 }}>
@@ -260,14 +291,14 @@ export default function GoldSilverInsightsPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <div style={{ width: 52, height: 52, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, background: "linear-gradient(135deg,#f59e0b,#fcd34d)", boxShadow: "0 4px 16px rgba(245,158,11,.3)" }}>🥇</div>
             <div>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#1c1917" }}>Gold & Silver Blogs</h1>
+              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#1c1917" }}>Gold & Silver Insights</h1>
               <p style={{ margin: "3px 0 0", fontSize: 13, color: "#78716c" }}>Daily gold &amp; silver market updates and price outlooks</p>
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {!loading && (
               <span style={{ background: "#fef3c7", color: "#b45309", borderRadius: 99, padding: "4px 14px", fontSize: 12, fontWeight: 700 }}>
-                {shown.length} {shown.length === 1 ? "blog" : "blogs"}
+                {shown.length} {shown.length === 1 ? "insight" : "insights"}
               </span>
             )}
             <button onClick={load} disabled={loading} style={{ display: "flex", alignItems: "center", gap: 6, border: "1.5px solid #fde68a", background: "#fff", color: "#b45309", borderRadius: 10, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
@@ -282,7 +313,7 @@ export default function GoldSilverInsightsPage() {
         <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 16, color: "#a8a29e" }}>🔍</span>
         <input
           type="search" value={search} onChange={e => setSearch(e.target.value)}
-          placeholder="Search blogs…"
+          placeholder="Search insights…"
           style={{ width: "100%", padding: "10px 14px 10px 38px", border: "1.5px solid #fde68a", borderRadius: 12, fontSize: 14, color: "#1c1917", background: "#fffbeb", outline: "none", boxSizing: "border-box" }}
         />
       </div>
@@ -303,7 +334,7 @@ export default function GoldSilverInsightsPage() {
         <div style={{ textAlign: "center", padding: "60px 20px" }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>🥇</div>
           <p style={{ color: "#a8a29e", fontSize: 15, fontWeight: 600 }}>
-            {search ? `No blogs for "${search}"` : "No blogs available yet."}
+            {search ? `No insights for "${search}"` : "No insights available yet."}
           </p>
         </div>
       )}

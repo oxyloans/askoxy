@@ -1310,7 +1310,6 @@ const App: React.FC = () => {
                 <Route path="/rbi-news" element={<RBINewsPage />} />
                 <Route path="/irdai-news" element={<IRDAINewsPage />} />
                 <Route path="/gold-silver-insights" element={<GoldSilverInsightsPage />} />
-                <Route path="/gold-silver-insights/accuracy-review/:id" element={<GoldAccuracyReviewDetailPage />} />
                 <Route path="/gold-silver-insights/:id/blog" element={<GoldBlogPage />} />
                 <Route path="/gold-silver-insights/:id" element={<GoldReportDetailPage />} />
                 <Route path="/ai-jobs" element={<AIJobsPage />} />

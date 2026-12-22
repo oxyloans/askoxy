@@ -38,6 +38,8 @@
 .grd-sub-h { font-size: 14px; font-weight: 700; margin: 12px 0 4px; color: #b45309; }
 .grd-side-head { font-weight: 700; color: #b45309; }
 .grd-product-name { font-weight: 700; color: #9a3412; }
+.grd-oxygold-brand { font-weight: 800; color: #4f46e5; letter-spacing: 0.02em; }
+.grd-report-title .grd-oxygold-brand { color: #d97706; }
 .grd-site-name { font-weight: 700; color: #1d4ed8; }
 .grd-p { margin: 0 0 8px; }
 .grd-ul { margin: 4px 0 10px; padding-left: 18px; list-style: disc; text-align: left; }

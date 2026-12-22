@@ -33,7 +33,7 @@ export const BASE_URL1 = AI;
 export const RANKINGS_BASE = AI;
 
 export const OXYNEWS_GOLD_JOBS_TOKEN =
-  "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJlYzY3OTExYS1iMmIzLTQ3OTMtODZiMy00ZDIxMjg4ODZmYWYiLCJpYXQiOjE3OTc4MzI2OTYsImV4cCI6MTc5NzgzMzU5Nn0.xlfoVHv4DRF8wxMINKlqtVKhq6BMEZqISzHzmtUJNIjBz0ZmHACpypJWtbgT98CDyvjB8uJCYvCWX2a_qdHFIA";
+  "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJlYzY3OTExYS1iMmIzLTQ3OTMtODZiMy00ZDIxMjg4ODZmYWYiLCJpYXQiOjE3OTc5Mjc3MzgsImV4cCI6MTc5NzkyODYzOH0._9_Q818OoqKhqSJWOEpFOJ28Wxs924wq4IUi7QUyuJdyQd5_Rz4cNvKtKFk7qK5YvQXdoq-7MBCB7sU8I3xZFw";
 
 export interface HFArticle {
   title: string;
@@ -110,7 +110,7 @@ export const getRequestHeaders = (
 const getHeaders = () => getRequestHeaders(undefined, null, true);
 
 export const getGoldJobsHeaders = (isGet = true): Headers =>
-  getRequestHeaders(undefined, OXYNEWS_GOLD_JOBS_TOKEN, isGet);
+  getRequestHeaders(undefined, null, isGet);
 
 // Derive a stable SEO slug from an article URL path segment
 export function urlToSlug(url: string): string {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { AI_AUTOMATION_BASE_URL, getGoldJobsHeaders } from "../lib/api";
-import type { GoldReport, GoldAccuracyReview } from "./GoldSilverInsightsPage";
+import type { GoldReport } from "./GoldSilverInsightsPage";
 import {
   cleanUserFriendlyText,
   decodeHtmlEntities,
@@ -10,6 +10,7 @@ import {
   formatDate,
   friendlySiteName,
   normalizeNextDayForecastLabels,
+  renderOxyGoldBrand,
 } from "./GoldSilverInsightsPage";
 import bannerImg from "./assets/banner.jpg";
 import goldImg from "./assets/gold.jpg";
@@ -18,8 +19,8 @@ import "./GoldReportDetailPage.css";
 
 export { DEFAULT_DISCLAIMER, DISCLAIMER_INLINE_RE, normalizeNextDayForecastLabels };
 
+
 const API_BASE = `${AI_AUTOMATION_BASE_URL}/oxy-gold/daily-report`;
-const ACCURACY_API_ALL = `${AI_AUTOMATION_BASE_URL}/oxy-gold/accuracy-review/all`;
 
 export const TITLES = [
   "Today's Gold & Silver Prices",
@@ -80,12 +81,13 @@ function highlightBrands(chunk: string, keyPrefix: string, fallbackUrl?: string)
         </Ext>
       );
     } else {
+      const isOxyGoldBrand = /^oxygold\.ai$/i.test(token);
       parts.push(
         <span
           key={`${keyPrefix}-${m.index}`}
-          className={isSite ? "grd-site-name" : "grd-product-name"}
+          className={isOxyGoldBrand ? "grd-oxygold-brand" : isSite ? "grd-site-name" : "grd-product-name"}
         >
-          {token}
+          {isOxyGoldBrand ? "OXYGOLD.AI" : token}
         </span>
       );
     }
@@ -102,6 +104,7 @@ function stripInlineMarkdownNoise(text: string): string {
     .replace(/\*([^*\n]+)\*/g, "$1")
     .replace(/`([^`\n]+)`/g, "$1")
     .replace(/\bStatus\s*:\s*(?:ACTUAL|REPORTED|LIVE|RECEIVED|DRAFT|VERIFIED|OK|N\/A|PENDING)\b/gi, "")
+    .replace(/\boxygold\.ai\b/gi, "OXYGOLD.AI")
     .replace(/\s+[—–-]\s*$/g, "")
     .replace(/\s{2,}/g, " ")
     .trim();
@@ -717,7 +720,7 @@ export function GoldReportArticle({
           />
         </div>
         <header className="grd-head">
-          <h1 className="grd-report-title">{reportTitle}</h1>
+          <h1 className="grd-report-title">{renderOxyGoldBrand(reportTitle)}</h1>
           <div className="grd-meta">
             <span className="grd-live">Daily Market Report</span>
             <span>📅 {formatDate(report.reportDate ?? report.createdAt)}</span>
@@ -725,7 +728,7 @@ export function GoldReportArticle({
           <div className="grd-coverage">
             🎯 <strong>What's Inside:</strong> Global prices • India (MCX &amp; IBJA) • Key drivers • Price levels • Next-day outlook
           </div>
-          {heroSummary && <p className="grd-p">{heroSummary}</p>}
+          {heroSummary && <p className="grd-p">{renderOxyGoldBrand(heroSummary)}</p>}
         </header>
       </div>
 
@@ -783,7 +786,6 @@ export default function GoldReportDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [report, setReport] = useState<GoldReport | null>((location.state as any)?.report ?? null);
-  const [matchedReview, setMatchedReview] = useState<GoldAccuracyReview | null>((location.state as any)?.matchedReview ?? null);
   const [loading, setLoading] = useState(!report);
   const [error, setError] = useState("");
   const [publishing, setPublishing] = useState(false);
@@ -814,29 +816,6 @@ export default function GoldReportDetailPage() {
       load();
     }
   }, [id, location.state, load]);
-
-  useEffect(() => {
-    const stateRev = (location.state as any)?.matchedReview as GoldAccuracyReview | undefined;
-    if (stateRev) {
-      setMatchedReview(stateRev);
-      return;
-    }
-    const targetDate = report?.reportDate;
-    if (!targetDate) return;
-    let cancelled = false;
-    fetch(ACCURACY_API_ALL, { headers: getGoldJobsHeaders(true) })
-      .then(r => (r.ok ? r.json() : null))
-      .then(body => {
-        if (cancelled || !body) return;
-        const list: GoldAccuracyReview[] = Array.isArray(body) ? body : body.data ?? body.content ?? [];
-        const match = list.find(rv => rv.sessionDate === targetDate) ?? null;
-        if (match) setMatchedReview(match);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [report?.reportDate, location.state]);
 
   const publish = async () => {
     if (!report?.id) return;
@@ -893,18 +872,9 @@ export default function GoldReportDetailPage() {
             <button
               type="button"
               className="grd-blog-btn"
-              onClick={() => navigate(`/gold-silver-insights/${report.id}/blog`, { state: { report, matchedReview } })}
+              onClick={() => navigate(`/gold-silver-insights/${report.id}/blog`, { state: { report } })}
             >
               🌐 View Blog
-            </button>
-          )}
-          {matchedReview && (
-            <button
-              type="button"
-              className="grd-back-btn"
-              onClick={() => navigate(`/gold-silver-insights/accuracy-review/${matchedReview.id}`, { state: { review: matchedReview } })}
-            >
-              📊 Accuracy Review →
             </button>
           )}
         </div>
