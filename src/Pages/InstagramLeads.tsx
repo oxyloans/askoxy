@@ -51,6 +51,10 @@ interface InstagramLead {
   reminderSent?: boolean;
   createdAt: string;
   commentedAt: string | null;
+  finalDmSentAt?: string | null;
+  isFollowing?: boolean | null;
+  followCheckedAt?: string | null;
+  followCheckAttempts?: number | null;
   lastClickedAt: string | null;
   connectedAt: string | null;
 }
@@ -93,8 +97,12 @@ function formatDate(value: string | null): string {
 }
 
 const STATUS_STYLES: Record<string, { pill: string; dot: string }> = {
+  GATE_SENT: { pill: "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200", dot: "bg-fuchsia-500" },
+  FOLLOW_REQUIRED: { pill: "bg-amber-50 text-amber-700 ring-amber-200", dot: "bg-amber-500" },
+  FOLLOW_VERIFIED: { pill: "bg-sky-50 text-sky-700 ring-sky-200", dot: "bg-sky-500" },
   DM_SENT: { pill: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500" },
   DM_FAILED: { pill: "bg-rose-50 text-rose-700 ring-rose-200", dot: "bg-rose-500" },
+  FINAL_DM_FAILED: { pill: "bg-rose-50 text-rose-700 ring-rose-200", dot: "bg-rose-500" },
   CLICKED: { pill: "bg-indigo-50 text-indigo-700 ring-indigo-200", dot: "bg-indigo-500" },
   CONNECTED: { pill: "bg-cyan-50 text-cyan-700 ring-cyan-200", dot: "bg-cyan-500" },
   REMINDER_SENT: { pill: "bg-violet-50 text-violet-700 ring-violet-200", dot: "bg-violet-500" },
@@ -239,6 +247,17 @@ export default function InstagramLeads() {
     }
   };
 
+  const retryFinalDm = async (lead: InstagramLead) => {
+    try {
+      await adminApi.post(`${API_URL}/${lead.id}/retry-final-dm`);
+      message.success("Instagram final DM sent.");
+      await loadLeads();
+    } catch (error) {
+      message.error(readError(error, "Instagram final DM retry failed."));
+      await loadLeads();
+    }
+  };
+
   const copyLink = async (link: string) => {
     try {
       await navigator.clipboard.writeText(link);
@@ -250,8 +269,8 @@ export default function InstagramLeads() {
 
   const stats = useMemo(() => {
     const total = leads.length;
-    const dmSent = leads.filter((l) => l.status === "DM_SENT" || l.status === "CLICKED" || l.status === "CONNECTED" || l.status === "REMINDER_SENT").length;
-    const dmFailed = leads.filter((l) => l.status === "DM_FAILED").length;
+    const dmSent = leads.filter((l) => l.status === "DM_SENT" || l.status === "CLICKED" || l.status === "CONNECTED" || l.status === "REMINDER_SENT" || l.status === "COMPLETED").length;
+    const dmFailed = leads.filter((l) => l.status === "DM_FAILED" || l.status === "FINAL_DM_FAILED").length;
     const totalClicks = leads.reduce((sum, l) => sum + l.clickCount, 0);
     const clickedLeads = leads.filter((l) => l.clickCount > 0).length;
     const connected = leads.filter((l) => Boolean(l.connectedAt)).length;
@@ -477,6 +496,15 @@ export default function InstagramLeads() {
               Retry DM
             </Button>
           )}
+          {lead.status === "FINAL_DM_FAILED" && lead.isFollowing && (
+            <Button
+              icon={<SendOutlined />}
+              className={`${actionBtn} !border-fuchsia-200 !bg-fuchsia-50 !text-fuchsia-700 hover:!border-fuchsia-300 hover:!bg-fuchsia-100`}
+              onClick={() => void retryFinalDm(lead)}
+            >
+              Retry Final
+            </Button>
+          )}
         </div>
       ),
     },
@@ -634,17 +662,21 @@ export default function InstagramLeads() {
               <Select
                 value={statusFilter}
                 onChange={setStatusFilter}
-                className="min-w-[170px]"
+                className="min-w-[205px]"
                 options={[
                   { value: "ALL", label: "All Statuses" },
-                  { value: "DM_SENT", label: "DM_SENT" },
-                  { value: "DM_FAILED", label: "DM_FAILED" },
-                  { value: "CLICKED", label: "CLICKED" },
-                  { value: "REMINDER_SENT", label: "REMINDER_SENT" },
-                  { value: "CONNECTED", label: "CONNECTED" },
-                  { value: "INTERESTED", label: "INTERESTED" },
-                  { value: "COMPLETED", label: "COMPLETED" },
-                  { value: "OPTED_OUT", label: "OPTED_OUT" },
+                  { value: "GATE_SENT", label: "Follow Gate Sent" },
+                  { value: "FOLLOW_REQUIRED", label: "Not Following Yet" },
+                  { value: "FOLLOW_VERIFIED", label: "Follow Verified" },
+                  { value: "DM_SENT", label: "DM Sent" },
+                  { value: "DM_FAILED", label: "Gate / DM Failed" },
+                  { value: "FINAL_DM_FAILED", label: "Final DM Failed" },
+                  { value: "CLICKED", label: "Link Clicked" },
+                  { value: "REMINDER_SENT", label: "24h Reminder Sent" },
+                  { value: "CONNECTED", label: "Account Connected" },
+                  { value: "INTERESTED", label: "Interested" },
+                  { value: "COMPLETED", label: "Completed" },
+                  { value: "OPTED_OUT", label: "Opted Out" },
                 ]}
               />
             </div>
@@ -789,6 +821,17 @@ export default function InstagramLeads() {
                   ["Pincode", selectedLead.pincode || "—"],
                   ["Reel", selectedLead.reelId || "—"],
                   ["Clicks", String(selectedLead.clickCount)],
+                  [
+                    "Follow",
+                    selectedLead.isFollowing === true
+                      ? "Following"
+                      : selectedLead.isFollowing === false
+                        ? "Not following"
+                        : "Not checked",
+                  ],
+                  ["Check tries", String(selectedLead.followCheckAttempts ?? 0)],
+                  ["Follow check", formatDate(selectedLead.followCheckedAt || null)],
+                  ["Final DM", formatDate(selectedLead.finalDmSentAt || null)],
                   ["Created", formatDate(selectedLead.createdAt)],
                   ["Commented", formatDate(selectedLead.commentedAt)],
                   ["Last click", formatDate(selectedLead.lastClickedAt)],
@@ -832,6 +875,15 @@ export default function InstagramLeads() {
                   className="!rounded-xl !border-slate-200 !font-semibold !text-slate-700"
                 >
                   Retry DM
+                </Button>
+              )}
+              {selectedLead.status === "FINAL_DM_FAILED" && selectedLead.isFollowing && (
+                <Button
+                  icon={<SendOutlined className="text-fuchsia-500" />}
+                  onClick={() => void retryFinalDm(selectedLead)}
+                  className="!rounded-xl !border-fuchsia-200 !bg-fuchsia-50 !font-semibold !text-fuchsia-700"
+                >
+                  Retry Final DM
                 </Button>
               )}
               <Button

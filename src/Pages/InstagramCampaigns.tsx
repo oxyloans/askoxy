@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Button,
   Empty,
   Input,
   Modal,
-  Segmented,
   Select,
   Table,
   Switch,
@@ -27,6 +26,11 @@ import {
   AppstoreOutlined,
   SettingOutlined,
   BellOutlined,
+  MessageOutlined,
+  UserAddOutlined,
+  PictureOutlined,
+  ReloadOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import axios from "axios";
@@ -37,6 +41,8 @@ import { adminApi } from "../utils/axiosInstances";
 
 type TriggerType = "ALL" | "KEYWORD" | "PINCODE";
 type FilterTab = "ALL" | "CONFIGURED" | "UNCONFIGURED";
+type MediaFilter = "ALL" | "REELS" | "POSTS";
+type FlowMode = "DIRECT_TEXT" | "DIRECT_LINK" | "FOLLOW_THEN_TEXT" | "FOLLOW_THEN_LINK";
 
 interface InstagramCampaign {
   id: number;
@@ -48,6 +54,14 @@ interface InstagramCampaign {
   dmMessage: string;
   reminderMessage: string | null;
   landingPage: string | null;
+  requireFollow?: boolean;
+  includeLink?: boolean;
+  ctaButtonTitle?: string | null;
+  followGateMessage?: string | null;
+  notFollowingMessage?: string | null;
+  followButtonTitle?: string | null;
+  verifyButtonTitle?: string | null;
+  flowMode?: FlowMode;
   active: boolean;
 }
 
@@ -67,6 +81,11 @@ interface InstagramReelItem {
 }
 
 interface ReelsApiResponse {
+  mediaType?: MediaFilter;
+  limit?: number;
+  count?: number;
+  nextCursor?: string | null;
+  hasMore?: boolean;
   totalReels: number;
   totalLikes: number;
   totalComments: number;
@@ -85,16 +104,167 @@ interface CampaignDraft {
   dmMessage: string;
   reminderMessage: string;
   landingPage: string;
+  requireFollow: boolean;
+  includeLink: boolean;
+  ctaButtonTitle: string;
+  followGateMessage: string;
+  notFollowingMessage: string;
+  followButtonTitle: string;
+  verifyButtonTitle: string;
   active: boolean;
 }
 
-const REELS_API_URL = `${BASE_URL}/vibecode-service/instagram/reels`;
+const REELS_API_URL = `${BASE_URL}/vibecode-service/instagram/media`;
 const CAMPAIGNS_API_URL = `${BASE_URL}/vibecode-service/instagram/campaigns`;
+const PAGE_LIMIT = 100;
 
-const DEFAULT_DM =
+function mediaKindMeta(item: InstagramReelItem): { label: string; className: string; isVideo: boolean } {
+  const isReel = item.media_product_type?.toUpperCase() === "REELS";
+  if (isReel) {
+    return { label: "Reel", className: "bg-fuchsia-50 text-fuchsia-700 ring-1 ring-fuchsia-200/70", isVideo: true };
+  }
+  const type = (item.media_type || "").toUpperCase();
+  if (type === "CAROUSEL_ALBUM") {
+    return { label: "Carousel Post", className: "bg-amber-50 text-amber-700 ring-1 ring-amber-200/70", isVideo: false };
+  }
+  if (type === "VIDEO") {
+    return { label: "Video Post", className: "bg-sky-50 text-sky-700 ring-1 ring-sky-200/70", isVideo: true };
+  }
+  return { label: "Image Post", className: "bg-teal-50 text-teal-700 ring-1 ring-teal-200/70", isVideo: false };
+}
+
+function getPreviewThumbnail(item: InstagramReelItem): string | null {
+  if (item.thumbnail_url) return item.thumbnail_url;
+  const type = (item.media_type || "").toUpperCase();
+  if (item.media_url && (type === "IMAGE" || type === "CAROUSEL_ALBUM")) {
+    return item.media_url;
+  }
+  return null;
+}
+
+const DEFAULT_DM_LINK =
   'Hi {username}, thanks for your comment "{comment}"! Tap the button below to continue.';
+const DEFAULT_DM_TEXT =
+  'Hi {username}, thanks for your comment "{comment}"! Here are the details you asked for.';
+const DEFAULT_DM = DEFAULT_DM_LINK;
 const DEFAULT_REMINDER =
   "Hi {username}, quick reminder — you can still view the details below. Reply STOP to opt out.";
+const DEFAULT_FOLLOW_GATE =
+  'Hi {username}, thanks for commenting! Please follow our page and tap "I Followed" below to receive your message.';
+const DEFAULT_NOT_FOLLOWING =
+  'Looks like you haven\'t followed our page yet. Please follow us and tap "I Followed" to unlock your message.';
+const DEFAULT_CTA_LABEL = "Continue";
+const DEFAULT_FOLLOW_LABEL = "Follow Us";
+const DEFAULT_VERIFY_LABEL = "I Followed";
+const MAX_PLAIN_TEXT_BYTES = 1000;
+const MAX_BUTTON_BODY_CHARS = 640;
+const MAX_BUTTON_TITLE_CHARS = 20;
+
+const utf8Encoder = new TextEncoder();
+function utf8ByteLength(text: string): number {
+  return utf8Encoder.encode(text || "").length;
+}
+
+function getFlowMode(requireFollow?: boolean, includeLink?: boolean): FlowMode {
+  const rf = Boolean(requireFollow);
+  const il = includeLink !== false;
+  if (rf && il) return "FOLLOW_THEN_LINK";
+  if (rf) return "FOLLOW_THEN_TEXT";
+  if (il) return "DIRECT_LINK";
+  return "DIRECT_TEXT";
+}
+
+const FLOW_MODES: Array<{
+  mode: FlowMode;
+  requireFollow: boolean;
+  includeLink: boolean;
+  title: string;
+  shortLabel: string;
+  requirementTag: string;
+  requirementClass: string;
+  flowSteps: string;
+  bestFor: string;
+  badgeClass: string;
+  iconGradient: string;
+  activeClass: string;
+  idleClass: string;
+  checkClass: string;
+  icon: ReactNode;
+}> = [
+  {
+    mode: "DIRECT_LINK",
+    requireFollow: false,
+    includeLink: true,
+    title: "Instant DM + Link",
+    shortLabel: "Direct Link",
+    requirementTag: "No follow needed",
+    requirementClass: "bg-sky-100 text-sky-800",
+    flowSteps: "Comment → DM with button link",
+    bestFor: "Best for signups, offers & website visits",
+    badgeClass: "bg-sky-50 text-sky-700 ring-1 ring-sky-200/70",
+    iconGradient: "from-sky-500 to-blue-600 shadow-sky-200",
+    activeClass: "border-sky-500 bg-gradient-to-br from-sky-50 via-white to-cyan-50 ring-2 ring-sky-200 shadow-md shadow-sky-100",
+    idleClass: "border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/30",
+    checkClass: "bg-sky-600 text-white",
+    icon: <LinkOutlined />,
+  },
+  {
+    mode: "DIRECT_TEXT",
+    requireFollow: false,
+    includeLink: false,
+    title: "Instant Text Only",
+    shortLabel: "Direct Text",
+    requirementTag: "No follow needed",
+    requirementClass: "bg-emerald-100 text-emerald-800",
+    flowSteps: "Comment → Plain text DM (no button)",
+    bestFor: "Best for promo codes, prices & quick replies",
+    badgeClass: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70",
+    iconGradient: "from-emerald-500 to-teal-600 shadow-emerald-200",
+    activeClass: "border-emerald-500 bg-gradient-to-br from-emerald-50 via-white to-teal-50 ring-2 ring-emerald-200 shadow-md shadow-emerald-100",
+    idleClass: "border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/30",
+    checkClass: "bg-emerald-600 text-white",
+    icon: <MessageOutlined />,
+  },
+  {
+    mode: "FOLLOW_THEN_LINK",
+    requireFollow: true,
+    includeLink: true,
+    title: "Follow First, Then Link",
+    shortLabel: "Follow → Link",
+    requirementTag: "Follow required",
+    requirementClass: "bg-fuchsia-100 text-fuchsia-800",
+    flowSteps: "Comment → Follow check → DM with link",
+    bestFor: "Best for growing followers + driving clicks",
+    badgeClass: "bg-fuchsia-50 text-fuchsia-700 ring-1 ring-fuchsia-200/70",
+    iconGradient: "from-fuchsia-500 to-violet-600 shadow-fuchsia-200",
+    activeClass: "border-fuchsia-500 bg-gradient-to-br from-fuchsia-50 via-white to-violet-50 ring-2 ring-fuchsia-200 shadow-md shadow-fuchsia-100",
+    idleClass: "border-slate-200 bg-white hover:border-fuchsia-300 hover:bg-fuchsia-50/30",
+    checkClass: "bg-fuchsia-600 text-white",
+    icon: <UserAddOutlined />,
+  },
+  {
+    mode: "FOLLOW_THEN_TEXT",
+    requireFollow: true,
+    includeLink: false,
+    title: "Follow First, Then Text",
+    shortLabel: "Follow → Text",
+    requirementTag: "Follow required",
+    requirementClass: "bg-amber-100 text-amber-800",
+    flowSteps: "Comment → Follow check → Plain text DM",
+    bestFor: "Best for growing followers + exclusive info",
+    badgeClass: "bg-amber-50 text-amber-700 ring-1 ring-amber-200/70",
+    iconGradient: "from-amber-500 to-orange-500 shadow-amber-200",
+    activeClass: "border-amber-500 bg-gradient-to-br from-amber-50 via-white to-orange-50 ring-2 ring-amber-200 shadow-md shadow-amber-100",
+    idleClass: "border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/30",
+    checkClass: "bg-amber-500 text-white",
+    icon: <UserAddOutlined />,
+  },
+];
+
+function getFlowMeta(requireFollow?: boolean, includeLink?: boolean) {
+  const mode = getFlowMode(requireFollow, includeLink);
+  return FLOW_MODES.find((m) => m.mode === mode) || FLOW_MODES[0];
+}
 
 function errorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
@@ -130,6 +300,13 @@ function buildDraftFromReel(reel: InstagramReelItem): CampaignDraft {
       dmMessage: reel.campaign.dmMessage || DEFAULT_DM,
       reminderMessage: reel.campaign.reminderMessage || "",
       landingPage: reel.campaign.landingPage || "",
+      requireFollow: Boolean(reel.campaign.requireFollow),
+      includeLink: reel.campaign.includeLink !== false,
+      ctaButtonTitle: reel.campaign.ctaButtonTitle || DEFAULT_CTA_LABEL,
+      followGateMessage: reel.campaign.followGateMessage || DEFAULT_FOLLOW_GATE,
+      notFollowingMessage: reel.campaign.notFollowingMessage || DEFAULT_NOT_FOLLOWING,
+      followButtonTitle: reel.campaign.followButtonTitle || DEFAULT_FOLLOW_LABEL,
+      verifyButtonTitle: reel.campaign.verifyButtonTitle || DEFAULT_VERIFY_LABEL,
       active: reel.campaign.active,
     };
   }
@@ -142,12 +319,38 @@ function buildDraftFromReel(reel: InstagramReelItem): CampaignDraft {
     dmMessage: DEFAULT_DM,
     reminderMessage: DEFAULT_REMINDER,
     landingPage: "",
+    requireFollow: false,
+    includeLink: true,
+    ctaButtonTitle: DEFAULT_CTA_LABEL,
+    followGateMessage: DEFAULT_FOLLOW_GATE,
+    notFollowingMessage: DEFAULT_NOT_FOLLOWING,
+    followButtonTitle: DEFAULT_FOLLOW_LABEL,
+    verifyButtonTitle: DEFAULT_VERIFY_LABEL,
     active: true,
   };
 }
 
+function parseKeywords(raw?: string | null): string[] {
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(/[,\r\n]+/)) {
+    const trimmed = part.trim();
+    const key = trimmed.toLowerCase();
+    if (trimmed && !seen.has(key)) {
+      seen.add(key);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
 function triggerLabel(type: string, keyword?: string | null): string {
-  if (type === "KEYWORD") return `Keyword: ${keyword || "—"}`;
+  if (type === "KEYWORD") {
+    const list = parseKeywords(keyword);
+    if (list.length > 1) return `Keywords (${list.length}): ${list.join(", ")}`;
+    return `Keyword: ${list[0] || "—"}`;
+  }
   if (type === "PINCODE") return "6-digit Pincode";
   return "Any Comment";
 }
@@ -207,10 +410,6 @@ const pageStyles = `
   .camp-modal .ant-modal-close { top: 14px; right: 14px; }
   .camp-modal .modal-inner { animation: popIn .45s cubic-bezier(.2,.8,.2,1) both; }
 
-  .camp-segmented.ant-segmented { background: #f1f5f9; padding: 3px; border-radius: 12px; }
-  .camp-segmented .ant-segmented-item { border-radius: 9px; font-weight: 600; color: #475569; }
-  .camp-segmented .ant-segmented-item-selected { color: #be185d; box-shadow: 0 2px 8px -2px rgba(190,24,93,.25); }
-
   .camp-table .ant-table-thead > tr > th {
     background: #f8fafc !important; color: #475569 !important; font-weight: 700 !important;
     font-size: 12px; text-transform: uppercase; letter-spacing: .05em;
@@ -235,6 +434,10 @@ export default function InstagramCampaigns() {
   const [reelsData, setReelsData] = useState<ReelsApiResponse | null>(null);
   const [allCampaigns, setAllCampaigns] = useState<InstagramCampaign[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [mediaTab, setMediaTab] = useState<MediaFilter>("ALL");
   const [reelsError, setReelsError] = useState("");
   const [filterTab, setFilterTab] = useState<FilterTab>("ALL");
   const [search, setSearch] = useState("");
@@ -244,12 +447,29 @@ export default function InstagramCampaigns() {
   const [configDraft, setConfigDraft] = useState<CampaignDraft | null>(null);
   const [previewReel, setPreviewReel] = useState<InstagramReelItem | null>(null);
 
-  const loadData = useCallback(async () => {
+  const recomputeSummary = useCallback((items: InstagramReelItem[], meta?: Partial<ReelsApiResponse>): ReelsApiResponse => {
+    const campaignConfigured = items.filter((item) => item.campaignExists).length;
+    const totalLikes = items.reduce((sum, item) => sum + (item.like_count || 0), 0);
+    const totalComments = items.reduce((sum, item) => sum + (item.comments_count || 0), 0);
+    return {
+      ...meta,
+      totalReels: items.length,
+      totalLikes,
+      totalComments,
+      campaignConfigured,
+      campaignNotConfigured: items.length - campaignConfigured,
+      data: items,
+    };
+  }, []);
+
+  const loadData = useCallback(async (targetType: MediaFilter = mediaTab) => {
     setLoading(true);
     setReelsError("");
 
     const [reelsResult, campaignsResult] = await Promise.allSettled([
-      adminApi.get<ReelsApiResponse>(REELS_API_URL),
+      adminApi.get<ReelsApiResponse>(REELS_API_URL, {
+        params: { type: targetType, limit: PAGE_LIMIT },
+      }),
       adminApi.get<InstagramCampaign[]>(CAMPAIGNS_API_URL),
     ]);
 
@@ -258,17 +478,53 @@ export default function InstagramCampaigns() {
     }
 
     if (reelsResult.status === "fulfilled") {
-      setReelsData(reelsResult.value.data);
+      const payload = reelsResult.value.data;
+      setReelsData(recomputeSummary(payload.data || [], payload));
+      setNextCursor(payload.nextCursor || null);
+      setHasMore(Boolean(payload.hasMore && payload.nextCursor));
     } else {
-      setReelsError(errorMessage(reelsResult.reason, "Could not fetch Reels from Instagram."));
+      setReelsData(null);
+      setNextCursor(null);
+      setHasMore(false);
+      setReelsError(errorMessage(reelsResult.reason, "Could not fetch Reels and Posts from Instagram."));
     }
 
     setLoading(false);
-  }, []);
+  }, [mediaTab, recomputeSummary]);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const response = await adminApi.get<ReelsApiResponse>(REELS_API_URL, {
+        params: { type: mediaTab, limit: PAGE_LIMIT, after: nextCursor },
+      });
+      const payload = response.data;
+      setReelsData((prev) => {
+        const existing = prev?.data || [];
+        const seen = new Set(existing.map((item) => item.id));
+        const merged = [...existing];
+        for (const item of payload.data || []) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            merged.push(item);
+          }
+        }
+        return recomputeSummary(merged, payload);
+      });
+      setNextCursor(payload.nextCursor || null);
+      setHasMore(Boolean(payload.hasMore && payload.nextCursor));
+      message.success(`Loaded ${(payload.data || []).length} more items from Instagram.`);
+    } catch (error) {
+      message.error(errorMessage(error, "Could not load more items from Instagram."));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    void loadData(mediaTab);
+  }, [loadData, mediaTab]);
 
   const openReelConfig = (reel: InstagramReelItem) => {
     setConfigReel(reel);
@@ -286,6 +542,13 @@ export default function InstagramCampaigns() {
       dmMessage: DEFAULT_DM,
       reminderMessage: DEFAULT_REMINDER,
       landingPage: "",
+      requireFollow: false,
+      includeLink: true,
+      ctaButtonTitle: DEFAULT_CTA_LABEL,
+      followGateMessage: DEFAULT_FOLLOW_GATE,
+      notFollowingMessage: DEFAULT_NOT_FOLLOWING,
+      followButtonTitle: DEFAULT_FOLLOW_LABEL,
+      verifyButtonTitle: DEFAULT_VERIFY_LABEL,
       active: true,
     });
   };
@@ -298,21 +561,72 @@ export default function InstagramCampaigns() {
   const saveConfig = async () => {
     if (!configDraft) return;
     if (!configDraft.campaignId.trim() || !configDraft.reelId.trim() || !configDraft.dmMessage.trim()) {
-      message.warning("Campaign ID, Reel ID, and Automated DM text are required.");
+      message.warning("Campaign ID, Reel ID, and Main DM text are required.");
       return;
     }
-    if (configDraft.triggerType === "KEYWORD" && !configDraft.triggerKeyword.trim()) {
-      message.warning("Please enter the trigger keyword.");
+    if (configDraft.triggerType === "KEYWORD" && parseKeywords(configDraft.triggerKeyword).length === 0) {
+      message.warning("Please enter at least one trigger keyword (separate multiple with commas).");
       return;
     }
+    const dmTrimmed = configDraft.dmMessage.trim();
+    const dmBytes = utf8ByteLength(dmTrimmed);
+    if (dmBytes > MAX_PLAIN_TEXT_BYTES) {
+      message.warning(`Main DM must be ${MAX_PLAIN_TEXT_BYTES} UTF-8 bytes or fewer (emojis count extra).`);
+      return;
+    }
+    if (configDraft.includeLink && dmTrimmed.length > MAX_BUTTON_BODY_CHARS) {
+      const extraLinkBytes = dmTrimmed.includes("{link}") ? 50 : 57;
+      if (dmBytes + extraLinkBytes > MAX_PLAIN_TEXT_BYTES) {
+        message.warning("Message with inline link exceeds Meta's 1,000 UTF-8 byte limit. Shorten it slightly or keep it within 640 chars for a button.");
+        return;
+      }
+    }
+    if (configDraft.requireFollow) {
+      if (configDraft.followGateMessage.trim().length > MAX_BUTTON_BODY_CHARS) {
+        message.warning(`Follow-gate message must be ${MAX_BUTTON_BODY_CHARS} characters or fewer.`);
+        return;
+      }
+      if (configDraft.notFollowingMessage.trim().length > MAX_BUTTON_BODY_CHARS) {
+        message.warning(`Not-following message must be ${MAX_BUTTON_BODY_CHARS} characters or fewer.`);
+        return;
+      }
+      if (configDraft.followButtonTitle.trim().length > MAX_BUTTON_TITLE_CHARS
+        || configDraft.verifyButtonTitle.trim().length > MAX_BUTTON_TITLE_CHARS) {
+        message.warning(`Follow and verify button labels must be ${MAX_BUTTON_TITLE_CHARS} characters or fewer.`);
+        return;
+      }
+    }
+    if (configDraft.includeLink && configDraft.ctaButtonTitle.trim().length > MAX_BUTTON_TITLE_CHARS) {
+      message.warning(`CTA button label must be ${MAX_BUTTON_TITLE_CHARS} characters or fewer.`);
+      return;
+    }
+
+    const payload = {
+      campaignId: configDraft.campaignId.trim(),
+      reelId: configDraft.reelId.trim(),
+      reelUrl: configDraft.reelUrl,
+      triggerType: configDraft.triggerType,
+      triggerKeyword: configDraft.triggerKeyword,
+      dmMessage: configDraft.dmMessage.trim(),
+      reminderMessage: configDraft.includeLink ? configDraft.reminderMessage : "",
+      landingPage: configDraft.includeLink ? configDraft.landingPage : "",
+      active: configDraft.active,
+      requireFollow: configDraft.requireFollow,
+      includeLink: configDraft.includeLink,
+      ctaButtonTitle: configDraft.includeLink ? configDraft.ctaButtonTitle.trim() : "",
+      followGateMessage: configDraft.requireFollow ? configDraft.followGateMessage.trim() : "",
+      notFollowingMessage: configDraft.requireFollow ? configDraft.notFollowingMessage.trim() : "",
+      followButtonTitle: configDraft.requireFollow ? configDraft.followButtonTitle.trim() : "",
+      verifyButtonTitle: configDraft.requireFollow ? configDraft.verifyButtonTitle.trim() : "",
+    };
 
     setSaving(true);
     try {
       if (configDraft.id) {
-        await adminApi.put(`${CAMPAIGNS_API_URL}/${configDraft.id}`, configDraft);
+        await adminApi.put(`${CAMPAIGNS_API_URL}/${configDraft.id}`, payload);
         message.success("Reel automation updated!");
       } else {
-        await adminApi.post(CAMPAIGNS_API_URL, configDraft);
+        await adminApi.post(CAMPAIGNS_API_URL, payload);
         message.success("Reel automation configured & activated!");
       }
       closeConfig();
@@ -371,9 +685,9 @@ export default function InstagramCampaigns() {
   const statCards = reelsData
     ? [
         {
-          label: "Total Reels",
+          label: mediaTab === "POSTS" ? "Loaded Posts" : mediaTab === "REELS" ? "Loaded Reels" : "Loaded Content",
           value: reelsData.totalReels,
-          icon: <VideoCameraOutlined />,
+          icon: mediaTab === "POSTS" ? <PictureOutlined /> : <VideoCameraOutlined />,
           card: "from-indigo-50 via-white to-indigo-100/60 border-indigo-100",
           chip: "from-indigo-500 to-violet-500 shadow-indigo-200",
           bar: "from-indigo-400 to-violet-500",
@@ -444,39 +758,50 @@ export default function InstagramCampaigns() {
 
   const columns: ColumnsType<InstagramReelItem> = [
     {
-      title: "Reel",
+      title: "Reel / Post",
       key: "reel",
-      width: 320,
-      render: (_, reel) => (
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setPreviewReel(reel)}
-            className="group relative h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm focus:outline-none"
-            title="Preview Reel"
-          >
-            {reel.thumbnail_url ? (
-              <img
-                src={reel.thumbnail_url}
-                alt="Reel thumbnail"
-                className="h-full w-full object-cover transition duration-300 group-hover:scale-110"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-violet-500 via-fuchsia-500 to-rose-400 text-white">
-                <VideoCameraOutlined />
-              </div>
-            )}
-            <span className="absolute inset-0 flex items-center justify-center bg-black/20 text-white transition group-hover:bg-black/40">
-              <PlayCircleOutlined className="text-lg drop-shadow" />
-            </span>
-          </button>
-          <Tooltip title={reel.caption || undefined}>
-            <p className="line-clamp-2 min-w-0 flex-1 break-words text-[13px] font-medium leading-snug text-slate-800">
-              {reel.caption || <span className="italic text-slate-400">No caption on this Reel</span>}
-            </p>
-          </Tooltip>
-        </div>
-      ),
+      width: 340,
+      render: (_, reel) => {
+        const kind = mediaKindMeta(reel);
+        const thumb = getPreviewThumbnail(reel);
+        return (
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setPreviewReel(reel)}
+              className="group relative h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm focus:outline-none"
+              title={`Preview ${kind.label}`}
+            >
+              {thumb ? (
+                <img
+                  src={thumb}
+                  alt={`${kind.label} thumbnail`}
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-110"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-violet-500 via-fuchsia-500 to-rose-400 text-white">
+                  {kind.isVideo ? <VideoCameraOutlined /> : <PictureOutlined />}
+                </div>
+              )}
+              {kind.isVideo && (
+                <span className="absolute inset-0 flex items-center justify-center bg-black/20 text-white transition group-hover:bg-black/40">
+                  <PlayCircleOutlined className="text-lg drop-shadow" />
+                </span>
+              )}
+            </button>
+            <div className="min-w-0 flex-1">
+              <span className={`mb-1 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${kind.className}`}>
+                {kind.label}
+              </span>
+              <Tooltip title={reel.caption || undefined}>
+                <p className="line-clamp-2 min-w-0 break-words text-[13px] font-medium leading-snug text-slate-800">
+                  {reel.caption || <span className="italic text-slate-400">No caption</span>}
+                </p>
+              </Tooltip>
+            </div>
+          </div>
+        );
+      },
     },
     {
       title: "Posted & Engagement",
@@ -544,7 +869,15 @@ export default function InstagramCampaigns() {
               <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">
                 {triggerLabel(reel.campaign.triggerType, reel.campaign.triggerKeyword)}
               </span>
-              {reel.campaign.reminderMessage && (
+              {(() => {
+                const flow = getFlowMeta(reel.campaign?.requireFollow, reel.campaign?.includeLink);
+                return (
+                  <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${flow.badgeClass}`}>
+                    {flow.icon} {flow.shortLabel}
+                  </span>
+                );
+              })()}
+              {reel.campaign.includeLink !== false && reel.campaign.reminderMessage && (
                 <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
                   <BellOutlined /> 24h
                 </span>
@@ -678,31 +1011,146 @@ export default function InstagramCampaigns() {
         </div>
       )}
 
-      {/* Filter Bar */}
+      {/* Filter & Content Type Tabs Bar */}
       <div
-        className="anim-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+        className="anim-up space-y-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm"
         style={{ animationDelay: "0.45s" }}
       >
-        <Segmented<FilterTab>
-          className="camp-segmented"
-          value={filterTab}
-          onChange={(val) => setFilterTab(val)}
-          options={[
-            { label: `All Reels (${reels.length})`, value: "ALL" },
-            { label: `Configured (${configuredCount})`, value: "CONFIGURED" },
-            { label: `Needs Setup (${needsSetupCount})`, value: "UNCONFIGURED" },
-          ]}
-        />
-        <Input.Search
-          allowClear
-          placeholder="Search Reel caption, campaign ID, or Reel ID..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full sm:max-w-sm"
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Content:
+            </span>
+            {(
+              [
+                {
+                  key: "ALL" as MediaFilter,
+                  label: "All Content",
+                  hint: "Reels + Posts together",
+                  icon: <AppstoreOutlined />,
+                  active: "border-slate-800 bg-slate-900 text-white shadow-sm",
+                  idle: "border-slate-200 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50",
+                },
+                {
+                  key: "REELS" as MediaFilter,
+                  label: "Reels Only",
+                  hint: "Instagram Reels videos",
+                  icon: <VideoCameraOutlined />,
+                  active: "border-fuchsia-600 bg-gradient-to-r from-fuchsia-600 to-violet-600 text-white shadow-sm shadow-fuchsia-200",
+                  idle: "border-fuchsia-200 bg-fuchsia-50/40 text-fuchsia-700 hover:border-fuchsia-400",
+                },
+                {
+                  key: "POSTS" as MediaFilter,
+                  label: "Posts Only",
+                  hint: "Image, Video & Carousel feed posts",
+                  icon: <PictureOutlined />,
+                  active: "border-teal-600 bg-gradient-to-r from-teal-600 to-cyan-600 text-white shadow-sm shadow-teal-200",
+                  idle: "border-teal-200 bg-teal-50/40 text-teal-700 hover:border-teal-400",
+                },
+              ]
+            ).map((tab) => {
+              const selected = mediaTab === tab.key;
+              return (
+                <Tooltip key={tab.key} title={tab.hint}>
+                  <button
+                    type="button"
+                    onClick={() => setMediaTab(tab.key)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all ${
+                      selected ? tab.active : tab.idle
+                    }`}
+                  >
+                    {tab.icon}
+                    <span>{tab.label}</span>
+                  </button>
+                </Tooltip>
+              );
+            })}
+          </div>
+          <Button
+            size="small"
+            icon={<ReloadOutlined />}
+            loading={loading}
+            onClick={() => void loadData(mediaTab)}
+            className="!rounded-lg !border-slate-200 !text-xs !font-semibold !text-slate-700 hover:!border-slate-300"
+          >
+            Refresh
+          </Button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                {
+                  key: "ALL" as FilterTab,
+                  label: "All",
+                  hint: "Every loaded item",
+                  count: reels.length,
+                  icon: <VideoCameraOutlined />,
+                  active: "border-indigo-500 bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-200",
+                  idle: "border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700",
+                  countActive: "bg-white/20 text-white",
+                  countIdle: "bg-slate-200/80 text-slate-600",
+                },
+                {
+                  key: "CONFIGURED" as FilterTab,
+                  label: "Auto-DM On",
+                  hint: "Automation set up",
+                  count: configuredCount,
+                  icon: <CheckCircleOutlined />,
+                  active: "border-emerald-500 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-200",
+                  idle: "border-emerald-200 bg-emerald-50/50 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-50",
+                  countActive: "bg-white/20 text-white",
+                  countIdle: "bg-emerald-100 text-emerald-700",
+                },
+                {
+                  key: "UNCONFIGURED" as FilterTab,
+                  label: "Needs Setup",
+                  hint: "No Auto-DM yet",
+                  count: needsSetupCount,
+                  icon: <ThunderboltOutlined />,
+                  active: "border-fuchsia-500 bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md shadow-fuchsia-200",
+                  idle: "border-fuchsia-200 bg-fuchsia-50/50 text-fuchsia-800 hover:border-fuchsia-400 hover:bg-fuchsia-50",
+                  countActive: "bg-white/20 text-white",
+                  countIdle: "bg-fuchsia-100 text-fuchsia-700",
+                },
+              ]
+            ).map((tab) => {
+              const selected = filterTab === tab.key;
+              return (
+                <Tooltip key={tab.key} title={tab.hint}>
+                  <button
+                    type="button"
+                    onClick={() => setFilterTab(tab.key)}
+                    className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all duration-200 ${
+                      selected ? tab.active : tab.idle
+                    }`}
+                  >
+                    <span className="text-sm">{tab.icon}</span>
+                    <span>{tab.label}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                        selected ? tab.countActive : tab.countIdle
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                </Tooltip>
+              );
+            })}
+          </div>
+          <Input.Search
+            allowClear
+            placeholder="Search caption, campaign ID, or media ID..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full sm:max-w-sm"
+          />
+        </div>
       </div>
 
-      {/* Reels Table */}
+      {/* Media Table */}
       <div
         className="anim-up min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
         style={{ animationDelay: "0.5s" }}
@@ -714,14 +1162,44 @@ export default function InstagramCampaigns() {
           dataSource={filteredReels}
           loading={loading}
           tableLayout="fixed"
-          scroll={{ x: 1130 }}
-          locale={{ emptyText: <Empty description="No matching Instagram Reels found." /> }}
+          scroll={{ x: 1150 }}
+          locale={{ emptyText: <Empty description="No matching Instagram Reels or Posts found." /> }}
           pagination={{
             defaultPageSize: 10,
-            pageSizeOptions: ["10", "20"],
+            pageSizeOptions: ["10", "20", "50", "100"],
             showSizeChanger: true,
           }}
         />
+
+        {/* Instagram Cursor Pagination Footer */}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <span className="font-bold text-slate-800">
+              Loaded {reels.length} {mediaTab === "POSTS" ? "posts" : mediaTab === "REELS" ? "reels" : "items"}
+            </span>
+            <span className="text-slate-300">•</span>
+            {hasMore ? (
+              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-200">
+                More available on Instagram
+              </span>
+            ) : (
+              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                All available items loaded
+              </span>
+            )}
+          </div>
+          {hasMore && (
+            <Button
+              type="primary"
+              icon={<DownOutlined />}
+              loading={loadingMore}
+              onClick={() => void loadMore()}
+              className="!h-9 !rounded-xl !border-0 !bg-gradient-to-r !from-indigo-600 !to-violet-600 !px-4 !text-xs !font-bold !text-white shadow-sm shadow-indigo-200 hover:!from-indigo-500 hover:!to-violet-500"
+            >
+              Load More from Instagram
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Other DB Campaigns */}
@@ -744,6 +1222,14 @@ export default function InstagramCampaigns() {
                     <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">
                       {triggerLabel(c.triggerType, c.triggerKeyword)}
                     </span>
+                    {(() => {
+                      const flow = getFlowMeta(c.requireFollow, c.includeLink);
+                      return (
+                        <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${flow.badgeClass}`}>
+                          {flow.shortLabel}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${
@@ -792,29 +1278,50 @@ export default function InstagramCampaigns() {
             </div>
 
             <div className="max-h-[70vh] space-y-4 overflow-y-auto p-5">
-              {previewReel.media_url ? (
-                <video
-                  src={previewReel.media_url}
-                  poster={previewReel.thumbnail_url || undefined}
-                  controls
-                  autoPlay
-                  playsInline
-                  className="max-h-[440px] w-full rounded-xl bg-black object-contain"
-                />
-              ) : instagramEmbedUrl(previewReel.permalink) ? (
-                <iframe
-                  src={instagramEmbedUrl(previewReel.permalink) || undefined}
-                  title="Instagram Reel Preview"
-                  className="h-[440px] w-full rounded-xl border border-slate-200"
-                  allowFullScreen
-                />
-              ) : previewReel.thumbnail_url ? (
-                <img
-                  src={previewReel.thumbnail_url}
-                  alt="Reel thumbnail"
-                  className="max-h-[420px] w-full rounded-xl object-contain"
-                />
-              ) : null}
+              {(() => {
+                const kind = mediaKindMeta(previewReel);
+                if (previewReel.media_url && kind.isVideo) {
+                  return (
+                    <video
+                      src={previewReel.media_url}
+                      poster={previewReel.thumbnail_url || undefined}
+                      controls
+                      autoPlay
+                      playsInline
+                      className="max-h-[440px] w-full rounded-xl bg-black object-contain"
+                    />
+                  );
+                }
+                if (previewReel.media_url && !kind.isVideo) {
+                  return (
+                    <img
+                      src={previewReel.media_url}
+                      alt={previewReel.caption || kind.label}
+                      className="max-h-[440px] w-full rounded-xl bg-slate-100 object-contain"
+                    />
+                  );
+                }
+                if (instagramEmbedUrl(previewReel.permalink)) {
+                  return (
+                    <iframe
+                      src={instagramEmbedUrl(previewReel.permalink) || undefined}
+                      title="Instagram Preview"
+                      className="h-[440px] w-full rounded-xl border border-slate-200"
+                      allowFullScreen
+                    />
+                  );
+                }
+                if (previewReel.thumbnail_url) {
+                  return (
+                    <img
+                      src={previewReel.thumbnail_url}
+                      alt="Media thumbnail"
+                      className="max-h-[420px] w-full rounded-xl object-contain"
+                    />
+                  );
+                }
+                return null;
+              })()}
 
               <div className="whitespace-pre-wrap break-words rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-800">
                 {previewReel.caption || "No caption"}
@@ -866,7 +1373,7 @@ export default function InstagramCampaigns() {
         onCancel={closeConfig}
         footer={null}
         centered
-        width="min(960px, 94vw)"
+        width="min(1180px, 96vw)"
         className="camp-modal"
         destroyOnClose
       >
@@ -884,7 +1391,7 @@ export default function InstagramCampaigns() {
               </div>
             </div>
 
-            <div className="camp-form grid max-h-[calc(100vh-200px)] overflow-y-auto md:h-[calc(100vh-200px)] md:grid-cols-[1fr_320px] md:overflow-hidden">
+            <div className="camp-form grid max-h-[calc(100vh-140px)] overflow-y-auto md:h-[calc(100vh-140px)] md:grid-cols-[1fr_380px] md:overflow-hidden">
               {/* LEFT: Form (own scroll) */}
               <div className="min-w-0 space-y-4 p-5 md:h-full md:overflow-y-auto">
                 {configReel && (
@@ -913,97 +1420,449 @@ export default function InstagramCampaigns() {
                     </span>
                   </button>
                 )}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label>Campaign ID</label>
-                    <Input
-                      value={configDraft.campaignId}
-                      onChange={(e) =>
-                        setConfigDraft((d) => (d ? { ...d, campaignId: e.target.value } : d))
-                      }
-                      placeholder="WALKIN_DRIVE"
-                    />
+                {/* 1 · Campaign Setup (compact 2-column layout with dropdown) */}
+                <div className="space-y-2 rounded-xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/50 via-white to-cyan-50/40 px-3 py-2.5 shadow-sm">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-[10px] font-bold text-white shadow-sm">
+                      1
+                    </span>
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">
+                      Campaign Setup
+                    </span>
                   </div>
-                  <div>
-                    <label>Reply Trigger</label>
-                    <Select<TriggerType>
-                      className="w-full"
-                      value={configDraft.triggerType}
-                      onChange={(val) => setConfigDraft((d) => (d ? { ...d, triggerType: val } : d))}
-                      options={[
-                        { value: "ALL", label: "Any Comment (Recommended)" },
-                        { value: "KEYWORD", label: "Exact Keyword" },
-                        { value: "PINCODE", label: "6-digit Pincode" },
-                      ]}
-                    />
+
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    <div>
+                      <label className="!mb-1 !text-[11px] !text-indigo-900">Campaign ID</label>
+                      <Input
+                        prefix={<ThunderboltOutlined className="text-indigo-500" />}
+                        value={configDraft.campaignId}
+                        onChange={(e) =>
+                          setConfigDraft((d) => (d ? { ...d, campaignId: e.target.value } : d))
+                        }
+                        placeholder="WALKIN_DRIVE"
+                        className="!border-indigo-200 !font-mono !text-xs !font-semibold hover:!border-indigo-400 focus:!border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="!mb-1 !text-[11px] !text-indigo-900">Reply Trigger</label>
+                      <Select<TriggerType>
+                        className="w-full"
+                        value={configDraft.triggerType}
+                        onChange={(val) => setConfigDraft((d) => (d ? { ...d, triggerType: val } : d))}
+                        options={[
+                          { value: "ALL", label: "Any Comment (Recommended)" },
+                          { value: "KEYWORD", label: "Keyword(s) (comma-separated)" },
+                          { value: "PINCODE", label: "6-digit Pincode" },
+                        ]}
+                      />
+                    </div>
                   </div>
+
+                  {(!configReel || configDraft.triggerType === "KEYWORD") && (
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      {!configReel && (
+                        <div>
+                          <label className="!mb-1 !text-[11px] !text-indigo-900">Instagram Reel / Post ID</label>
+                          <Input
+                            value={configDraft.reelId}
+                            onChange={(e) =>
+                              setConfigDraft((d) => (d ? { ...d, reelId: e.target.value } : d))
+                            }
+                            placeholder="e.g. 18092742763239679"
+                            className="!border-indigo-200 !font-mono !text-xs"
+                          />
+                        </div>
+                      )}
+                      {configDraft.triggerType === "KEYWORD" && (
+                        <div>
+                          <label className="!mb-1 !text-[11px] !text-indigo-900">
+                            Trigger Keywords <span className="font-normal text-slate-400">(comma-separated)</span>
+                          </label>
+                          <Input
+                            value={configDraft.triggerKeyword}
+                            onChange={(e) =>
+                              setConfigDraft((d) => (d ? { ...d, triggerKeyword: e.target.value } : d))
+                            }
+                            placeholder="price, info, link, details"
+                            className="!border-indigo-200 !text-xs"
+                          />
+                          {(() => {
+                            const kws = parseKeywords(configDraft.triggerKeyword);
+                            if (kws.length === 0) return null;
+                            return (
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {kws.map((kw) => (
+                                  <span
+                                    key={kw.toLowerCase()}
+                                    className="rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700"
+                                  >
+                                    {kw}
+                                  </span>
+                                ))}
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                {(!configReel || configDraft.triggerType === "KEYWORD") && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {!configReel && (
+                {/* 2 & 3 · Two simple independent choices instead of 4 duplicate cards */}
+                <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div>
+                    <div className="mb-2 flex items-center gap-2">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-fuchsia-600 text-[11px] font-bold text-white">
+                        2
+                      </span>
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                        Should Users Follow First?
+                      </span>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfigDraft((d) => (d ? { ...d, requireFollow: false } : d))
+                        }
+                        className={`flex items-start gap-2.5 rounded-xl border-2 p-3 text-left transition-all ${
+                          !configDraft.requireFollow
+                            ? "border-emerald-500 bg-gradient-to-br from-emerald-50 to-teal-50 ring-2 ring-emerald-200 shadow-sm"
+                            : "border-slate-200 bg-white hover:border-emerald-300"
+                        }`}
+                      >
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-sm text-white shadow-sm">
+                          <ThunderboltOutlined />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-extrabold text-slate-900">
+                              Send Immediately
+                            </span>
+                            {!configDraft.requireFollow && (
+                              <CheckCircleOutlined className="text-emerald-600" />
+                            )}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] text-slate-500">
+                            No follow check — DM goes right away.
+                          </span>
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfigDraft((d) => (d ? { ...d, requireFollow: true } : d))
+                        }
+                        className={`flex items-start gap-2.5 rounded-xl border-2 p-3 text-left transition-all ${
+                          configDraft.requireFollow
+                            ? "border-fuchsia-500 bg-gradient-to-br from-fuchsia-50 to-violet-50 ring-2 ring-fuchsia-200 shadow-sm"
+                            : "border-slate-200 bg-white hover:border-fuchsia-300"
+                        }`}
+                      >
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-fuchsia-500 to-violet-600 text-sm text-white shadow-sm">
+                          <UserAddOutlined />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-extrabold text-slate-900">
+                              Ask to Follow First
+                            </span>
+                            {configDraft.requireFollow && (
+                              <CheckCircleOutlined className="text-fuchsia-600" />
+                            )}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] text-slate-500">
+                            Verify follow before sending main DM.
+                          </span>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-2 flex items-center gap-2">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-sky-600 text-[11px] font-bold text-white">
+                        3
+                      </span>
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                        What Should the Final DM Include?
+                      </span>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfigDraft((d) => {
+                            if (!d) return d;
+                            const isDefault =
+                              !d.dmMessage.trim() ||
+                              d.dmMessage.trim() === DEFAULT_DM_TEXT;
+                            return {
+                              ...d,
+                              includeLink: true,
+                              dmMessage: isDefault ? DEFAULT_DM_LINK : d.dmMessage,
+                            };
+                          })
+                        }
+                        className={`flex items-start gap-2.5 rounded-xl border-2 p-3 text-left transition-all ${
+                          configDraft.includeLink
+                            ? "border-sky-500 bg-gradient-to-br from-sky-50 to-cyan-50 ring-2 ring-sky-200 shadow-sm"
+                            : "border-slate-200 bg-white hover:border-sky-300"
+                        }`}
+                      >
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-sm text-white shadow-sm">
+                          <LinkOutlined />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-extrabold text-slate-900">
+                              Message + Link Button
+                            </span>
+                            {configDraft.includeLink && (
+                              <CheckCircleOutlined className="text-sky-600" />
+                            )}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] text-slate-500">
+                            Adds a tracked clickable button link.
+                          </span>
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfigDraft((d) => {
+                            if (!d) return d;
+                            const isDefault =
+                              !d.dmMessage.trim() ||
+                              d.dmMessage.trim() === DEFAULT_DM_LINK;
+                            return {
+                              ...d,
+                              includeLink: false,
+                              dmMessage: isDefault ? DEFAULT_DM_TEXT : d.dmMessage,
+                            };
+                          })
+                        }
+                        className={`flex items-start gap-2.5 rounded-xl border-2 p-3 text-left transition-all ${
+                          !configDraft.includeLink
+                            ? "border-amber-500 bg-gradient-to-br from-amber-50 to-orange-50 ring-2 ring-amber-200 shadow-sm"
+                            : "border-slate-200 bg-white hover:border-amber-300"
+                        }`}
+                      >
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-sm text-white shadow-sm">
+                          <MessageOutlined />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-extrabold text-slate-900">
+                              Text Message Only
+                            </span>
+                            {!configDraft.includeLink && (
+                              <CheckCircleOutlined className="text-amber-600" />
+                            )}
+                          </span>
+                          <span className="mt-0.5 block text-[11px] text-slate-500">
+                            Plain text only — no link, no button.
+                          </span>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Live summary pill */}
+                  {(() => {
+                    const activeFlow = getFlowMeta(
+                      configDraft.requireFollow,
+                      configDraft.includeLink,
+                    );
+                    return (
+                      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-900/[0.04] px-3 py-2 text-[11px] font-semibold text-slate-700">
+                        <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-bold ${activeFlow.badgeClass}`}>
+                          {activeFlow.icon} {activeFlow.shortLabel}
+                        </span>
+                        <span>{activeFlow.flowSteps}</span>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {configDraft.requireFollow && (
+                  <div className="space-y-3 rounded-xl border border-fuchsia-200 bg-fuchsia-50/40 p-3.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-fuchsia-700">
+                      Follow-Gate Settings (Sent before main DM)
+                    </div>
+                    <div>
+                      <label>
+                        Follow-Gate Message{" "}
+                        <span className="font-normal text-slate-400">
+                          ({"{username}"}, {"{comment}"}, {"{pincode}"})
+                        </span>
+                      </label>
+                      <Input.TextArea
+                        autoSize={{ minRows: 2, maxRows: 5 }}
+                        maxLength={MAX_BUTTON_BODY_CHARS}
+                        showCount
+                        value={configDraft.followGateMessage}
+                        onChange={(e) =>
+                          setConfigDraft((d) =>
+                            d ? { ...d, followGateMessage: e.target.value } : d,
+                          )
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label>Not-Following Retry Message</label>
+                      <Input.TextArea
+                        autoSize={{ minRows: 2, maxRows: 4 }}
+                        maxLength={MAX_BUTTON_BODY_CHARS}
+                        showCount
+                        value={configDraft.notFollowingMessage}
+                        onChange={(e) =>
+                          setConfigDraft((d) =>
+                            d ? { ...d, notFollowingMessage: e.target.value } : d,
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label>Instagram Reel ID</label>
+                        <label>Follow Button Label (max 20)</label>
                         <Input
-                          value={configDraft.reelId}
+                          maxLength={MAX_BUTTON_TITLE_CHARS}
+                          showCount
+                          value={configDraft.followButtonTitle}
                           onChange={(e) =>
-                            setConfigDraft((d) => (d ? { ...d, reelId: e.target.value } : d))
+                            setConfigDraft((d) =>
+                              d ? { ...d, followButtonTitle: e.target.value } : d,
+                            )
                           }
+                          placeholder={DEFAULT_FOLLOW_LABEL}
                         />
                       </div>
-                    )}
-                    {configDraft.triggerType === "KEYWORD" && (
                       <div>
-                        <label>Trigger Keyword</label>
+                        <label>Verify Button Label (max 20)</label>
                         <Input
-                          value={configDraft.triggerKeyword}
+                          maxLength={MAX_BUTTON_TITLE_CHARS}
+                          showCount
+                          value={configDraft.verifyButtonTitle}
                           onChange={(e) =>
-                            setConfigDraft((d) => (d ? { ...d, triggerKeyword: e.target.value } : d))
+                            setConfigDraft((d) =>
+                              d ? { ...d, verifyButtonTitle: e.target.value } : d,
+                            )
                           }
-                          placeholder="Interested"
+                          placeholder={DEFAULT_VERIFY_LABEL}
                         />
                       </div>
-                    )}
+                    </div>
                   </div>
                 )}
 
                 <div>
                   <label>
-                    Main DM Message{" "}
+                    {configDraft.requireFollow ? "Main DM Message (Sent AFTER follow)" : "Main DM Message"}{" "}
                     <span className="font-normal text-slate-400">
-                      ({"{username}"}, {"{comment}"}, {"{pincode}"})
+                      {configDraft.includeLink
+                        ? "({username}, {comment}, {pincode}, {link})"
+                        : "({username}, {comment}, {pincode})"}
                     </span>
                   </label>
                   <Input.TextArea
-                    autoSize={{ minRows: 5, maxRows: 9 }}
-                    maxLength={640}
-                    showCount
+                    autoSize={{ minRows: 4, maxRows: 10 }}
                     value={configDraft.dmMessage}
                     onChange={(e) => setConfigDraft((d) => (d ? { ...d, dmMessage: e.target.value } : d))}
                   />
+                  {(() => {
+                    const trimmed = configDraft.dmMessage.trim();
+                    const chars = trimmed.length;
+                    const bytes = utf8ByteLength(trimmed);
+                    const isOverButtonLimit = configDraft.includeLink && chars > MAX_BUTTON_BODY_CHARS;
+                    const extraLinkBytes = isOverButtonLimit
+                      ? (trimmed.includes("{link}") ? 50 : 57)
+                      : 0;
+                    const totalBytes = bytes + extraLinkBytes;
+                    const over = totalBytes > MAX_PLAIN_TEXT_BYTES;
+                    const mentionsButton = !configDraft.includeLink && /\bbutton\b/i.test(configDraft.dmMessage);
+                    return (
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span
+                          className={
+                            over
+                              ? "font-semibold text-rose-600"
+                              : isOverButtonLimit
+                                ? "font-medium text-amber-600"
+                                : mentionsButton
+                                  ? "font-medium text-amber-600"
+                                  : "text-slate-400"
+                          }
+                        >
+                          {over
+                            ? "Exceeds Meta's 1,000 UTF-8 byte limit."
+                            : isOverButtonLimit
+                              ? "Over 640 chars — Meta sends as plain text with clickable link (no button)."
+                              : configDraft.includeLink
+                                ? "Up to 640 chars sends with a button; 641–1,000 bytes sends as plain text + link."
+                                : mentionsButton
+                                  ? "Tip: Text Only mode has no button — remove the word \"button\" if not needed."
+                                  : "Plain text only (no link or button attached)."}
+                        </span>
+                        <span className={`font-medium ${over ? "text-rose-600" : isOverButtonLimit ? "text-amber-600" : "text-slate-400"}`}>
+                          {chars} chars · {totalBytes} / {MAX_PLAIN_TEXT_BYTES} bytes
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
 
-                <div>
-                  <label>Landing Page URL (where the Continue button goes)</label>
-                  <Input
-                    value={configDraft.landingPage}
-                    onChange={(e) => setConfigDraft((d) => (d ? { ...d, landingPage: e.target.value } : d))}
-                    placeholder="https://www.askoxy.ai/main/viewjobdetails/default/ALL"
-                  />
-                </div>
+                {configDraft.includeLink && (
+                  <>
+                    <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
+                      <div>
+                        <label>Landing Page URL (optional — defaults to signup)</label>
+                        <Input
+                          value={configDraft.landingPage}
+                          onChange={(e) =>
+                            setConfigDraft((d) => (d ? { ...d, landingPage: e.target.value } : d))
+                          }
+                          placeholder="https://www.askoxy.ai/main/viewjobdetails/default/ALL"
+                        />
+                      </div>
+                      <div>
+                        <label>Button Label (max 20)</label>
+                        <Input
+                          maxLength={MAX_BUTTON_TITLE_CHARS}
+                          showCount
+                          value={configDraft.ctaButtonTitle}
+                          onChange={(e) =>
+                            setConfigDraft((d) =>
+                              d ? { ...d, ctaButtonTitle: e.target.value } : d,
+                            )
+                          }
+                          placeholder={DEFAULT_CTA_LABEL}
+                        />
+                      </div>
+                    </div>
 
-                <div>
-                  <label>24h Reminder Message (sent only if user has NOT clicked after 24 hours)</label>
-                  <Input.TextArea
-                    autoSize={{ minRows: 3, maxRows: 6 }}
-                    maxLength={640}
-                    value={configDraft.reminderMessage}
-                    onChange={(e) =>
-                      setConfigDraft((d) => (d ? { ...d, reminderMessage: e.target.value } : d))
-                    }
-                    placeholder="Hi {username}, quick reminder — check details below. Reply STOP to opt out."
-                  />
-                </div>
+                    <div>
+                      <label>
+                        24h Reminder Message{" "}
+                        <span className="font-normal text-slate-400">
+                          (sent only within Meta&apos;s 24h window from the user&apos;s last reply/tap)
+                        </span>
+                      </label>
+                      <Input.TextArea
+                        autoSize={{ minRows: 3, maxRows: 6 }}
+                        maxLength={MAX_BUTTON_BODY_CHARS}
+                        value={configDraft.reminderMessage}
+                        onChange={(e) =>
+                          setConfigDraft((d) => (d ? { ...d, reminderMessage: e.target.value } : d))
+                        }
+                        placeholder="Hi {username}, quick reminder — check details below. Reply STOP to opt out."
+                      />
+                    </div>
+                  </>
+                )}
 
                 <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
                   <Switch
@@ -1020,31 +1879,95 @@ export default function InstagramCampaigns() {
                   <div className="mb-3 text-xs font-bold uppercase tracking-wider text-teal-700">
                     Live Instagram DM Preview
                   </div>
-                  <div
-                    className={`grid items-start gap-4 ${
-                      configDraft.reminderMessage?.trim() ? "sm:grid-cols-2 md:grid-cols-1" : ""
-                    }`}
-                  >
+                  <div className="grid items-start gap-4">
+                    {configDraft.requireFollow && (
+                      <>
+                        <div className="min-w-0">
+                          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-fuchsia-600">
+                            Step 1 · Follow-Gate DM
+                          </div>
+                          <div className="overflow-hidden rounded-2xl rounded-tl-md border border-fuchsia-200 bg-white shadow-sm">
+                            <div className="whitespace-pre-wrap break-words px-3.5 py-3 text-left text-sm leading-relaxed text-slate-800">
+                              {renderTemplate(configDraft.followGateMessage || DEFAULT_FOLLOW_GATE)}
+                            </div>
+                            <div className="space-y-1.5 border-t border-slate-100 bg-slate-50 p-2.5">
+                              <span className="block w-full rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 py-2 text-center text-xs font-semibold text-white">
+                                {configDraft.followButtonTitle.trim() || DEFAULT_FOLLOW_LABEL}
+                              </span>
+                              <span className="block w-full rounded-xl border border-fuchsia-300 bg-white py-2 text-center text-xs font-semibold text-fuchsia-700">
+                                {configDraft.verifyButtonTitle.trim() || DEFAULT_VERIFY_LABEL}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-600">
+                            Step 2 · If Not Following Yet (Repeats until followed)
+                          </div>
+                          <div className="overflow-hidden rounded-2xl rounded-tl-md border border-amber-200 bg-white shadow-sm">
+                            <div className="whitespace-pre-wrap break-words px-3.5 py-3 text-left text-xs leading-relaxed text-slate-700">
+                              {renderTemplate(configDraft.notFollowingMessage || DEFAULT_NOT_FOLLOWING)}
+                            </div>
+                            <div className="space-y-1.5 border-t border-amber-100 bg-amber-50/40 p-2.5">
+                              <span className="block w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-1.5 text-center text-xs font-semibold text-white">
+                                {configDraft.followButtonTitle.trim() || DEFAULT_FOLLOW_LABEL}
+                              </span>
+                              <span className="block w-full rounded-xl border border-amber-300 bg-white py-1.5 text-center text-xs font-semibold text-amber-700">
+                                {configDraft.verifyButtonTitle.trim() || DEFAULT_VERIFY_LABEL}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
                     <div className="min-w-0">
                       <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Main DM
+                        {configDraft.requireFollow ? "Step 3 · After Follow (Final DM)" : "Main DM"}
                       </div>
-                      <div className="overflow-hidden rounded-2xl rounded-tl-md border border-slate-200 bg-white shadow-sm">
-                        <div className="whitespace-pre-wrap break-words px-3.5 py-3 text-left text-sm leading-relaxed text-slate-800">
-                          {configDraft.dmMessage.trim() ? renderTemplate(configDraft.dmMessage) : "Tap below to continue."}
-                        </div>
-                        <div className="border-t border-slate-100 bg-slate-50 p-2.5">
-                          <span className="block w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 py-2 text-center text-xs font-semibold text-white">
-                            Continue
-                          </span>
-                        </div>
-                      </div>
+                      {(() => {
+                        const sendAsButton =
+                          configDraft.includeLink &&
+                          configDraft.dmMessage.trim().length <= MAX_BUTTON_BODY_CHARS;
+                        const sendAsInlineLink =
+                          configDraft.includeLink &&
+                          configDraft.dmMessage.trim().length > MAX_BUTTON_BODY_CHARS;
+                        return (
+                          <div className="overflow-hidden rounded-2xl rounded-tl-md border border-slate-200 bg-white shadow-sm">
+                            <div className="whitespace-pre-wrap break-words px-3.5 py-3 text-left text-sm leading-relaxed text-slate-800">
+                              {configDraft.dmMessage.trim()
+                                ? renderTemplate(configDraft.dmMessage)
+                                : configDraft.includeLink
+                                  ? "Tap below to continue."
+                                  : "Thanks for your comment!"}
+                              {sendAsInlineLink && !configDraft.dmMessage.includes("{link}") && (
+                                <span className="mt-2 block font-mono text-xs text-sky-600 underline">
+                                  https://www.askoxy.ai/r/••••••••
+                                </span>
+                              )}
+                            </div>
+                            {sendAsButton && (
+                              <div className="border-t border-slate-100 bg-slate-50 p-2.5">
+                                <span className="block w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 py-2 text-center text-xs font-semibold text-white">
+                                  {configDraft.ctaButtonTitle.trim() || DEFAULT_CTA_LABEL}
+                                </span>
+                              </div>
+                            )}
+                            {sendAsInlineLink && (
+                              <div className="border-t border-amber-100 bg-amber-50 px-3 py-1.5 text-[10px] font-semibold text-amber-700">
+                                Sent as plain text + link (message exceeds 640-char button limit)
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
-                    {configDraft.reminderMessage?.trim() && (
+                    {configDraft.includeLink && configDraft.reminderMessage?.trim() && (
                       <div className="min-w-0">
                         <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                          If not clicked in 24h:
+                          If not clicked (within 24h window):
                         </div>
                         <div className="overflow-hidden rounded-2xl rounded-tl-md border border-slate-200 bg-white shadow-sm">
                           <div className="whitespace-pre-wrap break-words px-3.5 py-3 text-left text-sm leading-relaxed text-slate-700">
@@ -1052,7 +1975,7 @@ export default function InstagramCampaigns() {
                           </div>
                           <div className="border-t border-slate-100 bg-slate-50 p-2.5">
                             <span className="block w-full rounded-xl bg-slate-800 py-2 text-center text-xs font-semibold text-white">
-                              Continue
+                              {configDraft.ctaButtonTitle.trim() || DEFAULT_CTA_LABEL}
                             </span>
                           </div>
                         </div>
