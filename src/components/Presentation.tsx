@@ -34,7 +34,7 @@ const PdfPages: React.FC = () => {
   };
 
   return (
-    <section className="bg-white py-6 sm:py-8 lg:py-10 px-3 sm:px-4 lg:px-6 xl:px-8">
+    <section className="bg-white py-6 sm:py-8 lg:py-10 px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12">
       <motion.div 
         className="text-center mb-6 sm:mb-8 lg:mb-10"
         initial={{ opacity: 0, y: -20 }}
@@ -53,7 +53,7 @@ const PdfPages: React.FC = () => {
 
       {/* Presentation Cards */}
       <motion.div 
-        className="flex flex-col space-y-4 sm:space-y-6 max-w-7xl mx-auto"
+        className="flex flex-col space-y-4 sm:space-y-6 max-w-8xl mx-auto"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.4, delay: 0.2, ease: "easeOut" }}

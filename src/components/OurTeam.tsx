@@ -75,7 +75,7 @@ const teamMembers = [
 const OurPeople: React.FC = () => {
   return (
     <section className="py-12 sm:py-16 lg:py-20 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-8xl mx-auto px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         <motion.div
           className="max-w-2xl mb-10 sm:mb-12 lg:mb-16 mx-auto text-center"
           initial={{ opacity: 0, y: -20 }}

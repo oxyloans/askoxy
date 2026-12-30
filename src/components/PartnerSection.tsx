@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 const PartnerSection: React.FC = () => {
   return (
     <section className="relative w-full bg-white py-6 sm:py-8 lg:py-10">
-      <div className="mx-auto w-full max-w-8xl px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12">
+      <div className="mx-auto w-full max-w-8xl px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12">
         <div
           className="
             relative

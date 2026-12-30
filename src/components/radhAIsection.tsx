@@ -48,7 +48,7 @@ const RadhAISection: React.FC = () => {
   ];
 
   return (
-    <section className="relative overflow-hidden bg-white px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <section className="relative overflow-hidden bg-white px-3 py-10 sm:px-6 sm:py-14 md:px-8 lg:px-10 xl:px-12">
       <div className="mx-auto max-w-8xl">
         <motion.div
           initial={{ opacity: 0, y: 40 }}

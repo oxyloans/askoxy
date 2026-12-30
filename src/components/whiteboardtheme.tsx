@@ -50,8 +50,8 @@ const Whiteboardtheme: React.FC = () => {
     "signin",
   );
   const LOGIN_URL = "/whatsapplogin";
-  const LOANS_WALKIN_ROUTE = "/main/dashboard/products?type=SILVER";
-  const LOANS_WALKIN_IMAGE_URL = "https://i.ibb.co/sdC06xj1/silver.png";
+  const LOANS_WALKIN_ROUTE = "https://www.oxygold.ai";
+  const LOANS_WALKIN_IMAGE_URL = "https://i.ibb.co/dJLmktxS/Gift-box-and-silver-bars-banner.png";
   const ASK_OXY_ICON_URL = "https://i.ibb.co/d0Hs3TVv/hireicon.png";
   const handleSignIn = () => {
     try {
@@ -273,7 +273,7 @@ const Whiteboardtheme: React.FC = () => {
 
         <div className="relative z-10 mx-auto max-w-8xl px-3 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-8 md:px-8 lg:px-10 lg:pb-7 lg:pt-8 xl:px-12">
           <div className="mx-auto w-full max-w-8xl">
-            <div className="relative mx-auto mb-5 max-w-[1320px] text-center sm:mb-6 md:mb-0">
+            <div className="relative mx-auto mb-5 max-w-8xl w-full text-center sm:mb-6 md:mb-0">
               <h1 className="mx-auto max-w-[1320px] text-center text-[26px] leading-[1.12] tracking-[-0.04em] sm:text-[38px] md:text-[48px] lg:text-[58px] xl:text-[64px]">
                 <span className="block font-normal text-[#5E5E5E]">
                   One Responsible{" "}
@@ -292,9 +292,10 @@ const Whiteboardtheme: React.FC = () => {
               <div className="relative z-20 mb-2 grid grid-cols-2 items-start px-3 sm:mb-4 sm:px-6 md:hidden">
                 <div className="relative flex h-[174px] w-[148px] flex-col items-center">
                   <div className="flex h-[148px] w-[148px] items-center justify-center">
-                    <button
-                      type="button"
-                      onClick={() => navigate(LOANS_WALKIN_ROUTE)}
+                    <a
+                      href={LOANS_WALKIN_ROUTE}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="flex h-full w-full cursor-pointer items-center justify-center border-0 bg-transparent p-0 transition-transform duration-300 hover:scale-105 active:scale-95"
                       aria-label="Explore Silver Products"
                     >
@@ -306,7 +307,7 @@ const Whiteboardtheme: React.FC = () => {
                         width="148"
                         height="148"
                       />
-                    </button>
+                    </a>
                   </div>
                   <img
                     src={arrow0}
@@ -340,9 +341,10 @@ const Whiteboardtheme: React.FC = () => {
                   className="pointer-events-auto absolute top-0 -translate-x-1/2"
                   style={{ left: "14.444%" }}
                 >
-                  <button
-                    type="button"
-                    onClick={() => navigate(LOANS_WALKIN_ROUTE)}
+                  <a
+                    href={LOANS_WALKIN_ROUTE}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-0 transition-transform duration-300 hover:-translate-y-1 hover:scale-105 active:scale-95"
                     style={{
                       width: "clamp(140px, 12vw, 196px)",
@@ -358,7 +360,7 @@ const Whiteboardtheme: React.FC = () => {
                       width="196"
                       height="164"
                     />
-                  </button>
+                  </a>
                 </div>
 
                 <div

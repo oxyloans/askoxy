@@ -586,7 +586,7 @@ const ServicesSlider: React.FC = () => {
   };
 
   return (
-    <section className="py-10 min-h-screen px-4 sm:px-6 lg:px-8 bg-white">
+    <section className="py-10 min-h-screen px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12 bg-white">
       <div className="max-w-8xl mx-auto w-full">
         <div className="relative max-w-8xl mx-auto">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">

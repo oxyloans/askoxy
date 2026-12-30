@@ -164,7 +164,7 @@ export default function SuperOurApp() {
         <div className="pointer-events-none absolute left-10 bottom-10 h-24 w-24 rounded-full bg-[#FFD963]/22 blur-3xl md:h-36 md:w-36" />
         <div className="pointer-events-none absolute right-[33%] top-[34%] h-20 w-20 rounded-full bg-[#B86FFF]/14 blur-3xl md:h-28 md:w-28" /> */}
 
-        <div className="relative z-10 mx-auto max-w-[1240px] px-3 pb-0 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
+        <div className="relative z-10 mx-auto max-w-8xl px-3 pb-0 pt-6 sm:px-6 sm:pt-8 md:px-8 lg:px-10 lg:pt-10 xl:px-12">
           <div className="flex flex-col-reverse items-center gap-6 sm:gap-8 lg:flex-row lg:items-end lg:gap-12">
             <div className="flex w-full items-end justify-center lg:w-[48%] lg:justify-start">
               <a

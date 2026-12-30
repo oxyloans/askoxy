@@ -28,7 +28,7 @@ const AwardPage = () => {
   };
 
   return (
-    <div className="  min-h-screen bg-gradient-to-br bg-white px-4 sm:px-6 lg:px-12 py-10">
+    <div className="min-h-screen bg-gradient-to-br bg-white px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-10">
       <div className="max-w-8xl mx-auto">
         {/* Title */}
         <header className="text-center mb-10">

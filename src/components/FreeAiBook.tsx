@@ -143,7 +143,7 @@ const FreeAiBook: React.FC = () => {
     "h-[240px] w-full max-w-[470px] cursor-pointer rounded-xl object-contain transition duration-300 hover:scale-[1.02] sm:h-[300px] lg:h-[340px]";
 
   return (
-    <section className="relative overflow-hidden bg-white px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+    <section className="relative overflow-hidden bg-white px-3 py-10 sm:px-6 sm:py-12 md:px-8 lg:px-10 xl:px-12">
       <div className="relative mx-auto max-w-8xl">
         <motion.div
           initial={{ opacity: 0, y: 22 }}

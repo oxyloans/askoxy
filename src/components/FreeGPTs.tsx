@@ -62,7 +62,7 @@ const Genoxy: React.FC = () => {
 
   return (
     <section
-      className="relative py-10 px-4 sm:px-6 md:px-8 lg:px-12  flex items-center justify-center overflow-hidden
+      className="relative py-10 px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12 flex items-center justify-center overflow-hidden
         bg-white"
     >
       {/* Animated background orbs */}

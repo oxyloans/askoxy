@@ -8,6 +8,7 @@ import tollFreeIcon from "../assets/img/toll-free-icon.webp";
 
 // Below-the-fold components lazy-loaded for peak Lighthouse Speed Index & TBT
 const OXYGroupCompanies = lazy(() => import("./OXYGroupCompanies"));
+const OxyGoldSilverPromo = lazy(() => import("./OxyGoldSilverPromo"));
 const UnicornGrid = lazy(() => import("./SuperOurApp"));
 const FreeAiBook = lazy(() => import("./FreeAiBook"));
 const ServicesSlider = lazy(() => import("./ServicesSlider"));
@@ -138,6 +139,12 @@ const CurrentLandingPage: React.FC = () => {
         </section>
 
         <section className="relative z-[1]">
+          <LazySection minHeight="260px" fallbackDelay={1400}>
+            <OxyGoldSilverPromo />
+          </LazySection>
+        </section>
+
+        <section className="relative z-[1]">
           <LazySection minHeight="450px" fallbackDelay={1800}>
             <UnicornGrid />
           </LazySection>
@@ -167,11 +174,11 @@ const CurrentLandingPage: React.FC = () => {
           </LazySection>
         </section>
 
-        <section className="relative z-[1]">
+        {/* <section className="relative z-[1]">
           <LazySection minHeight="260px" fallbackDelay={3800}>
             <FreeGPTs />
           </LazySection>
-        </section>
+        </section> */}
 
         <section className="relative z-[1]">
           <LazySection minHeight="420px" fallbackDelay={4200}>

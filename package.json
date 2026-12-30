@@ -86,7 +86,8 @@
     "build": "cross-env GENERATE_SOURCEMAP=false DISABLE_ESLINT_PLUGIN=true DISABLE_WEBPACK_CACHE=true node --max_old_space_size=8192 node_modules/react-scripts/scripts/build.js",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "generate:sitemap": "node scripts/generate-sitemap.cjs"
+    "generate:sitemap": "node scripts/generate-sitemap.cjs",
+    "postbuild": "node scripts/generate-route-pages.cjs"
   },
   "eslintConfig": {
     "extends": [
