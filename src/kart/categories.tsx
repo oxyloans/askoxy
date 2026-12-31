@@ -8,6 +8,13 @@ import { Loader2 } from "lucide-react";
 import BASE_URL, { resolveAskoxyUrl } from "../Config";
 import { ShoppingBag, ChevronLeft, ChevronRight, Info, Plus } from "lucide-react";
 import SilverOfferTooltip, { isSilverProduct } from "../components/SilverOfferTooltip";
+import {
+  OxyGoldRedirectBanner,
+  OxyGoldRedirectModal,
+  OxyGoldRedirectAction,
+  isGoldOrSilverCategory,
+  isGoldOrSilverItem,
+} from "../components/OxyGoldRedirectModal";
 
 interface Item {
   itemName: string;
@@ -187,6 +194,11 @@ const Categories: React.FC<CategoriesProps> = ({
     "COMBO",
   ];
   const [activeCategoryType, setActiveCategoryType] = useState<string>("ALL");
+  const [oxyGoldModal, setOxyGoldModal] = useState<{
+    open: boolean;
+    action: OxyGoldRedirectAction;
+    itemName?: string;
+  }>({ open: false, action: "category" });
   const [activeWeightFilter, setActiveWeightFilter] = useState<string | null>(
     null,
   );
@@ -221,6 +233,13 @@ const Categories: React.FC<CategoriesProps> = ({
       setActiveCategoryType(typeFromQuery.toUpperCase());
     }
 
+    if (
+      isGoldOrSilverCategory(categoryFromQuery) ||
+      isGoldOrSilverCategory(typeFromQuery)
+    ) {
+      setOxyGoldModal({ open: true, action: "category" });
+    }
+
     if (weight && weightFilters.some((filter) => filter.value === weight)) {
       setActiveWeightFilter(weight);
     } else {
@@ -239,6 +258,9 @@ const Categories: React.FC<CategoriesProps> = ({
   }, [location.search]);
 
   const handleCategoryClick = (categoryName: string) => {
+    if (isGoldOrSilverCategory(categoryName)) {
+      setOxyGoldModal({ open: true, action: "category" });
+    }
     if (categoryName === activeCategory) {
       setActiveCategory("");
       onCategoryClick("");
@@ -585,6 +607,15 @@ const Categories: React.FC<CategoriesProps> = ({
   }, [activeCategory]);
 
   const handleAddToCart = async (item: Item & { status?: string }) => {
+    if (isGoldOrSilverItem(item)) {
+      setOxyGoldModal({
+        open: true,
+        action: "add_to_cart",
+        itemName: item.itemName,
+      });
+      return;
+    }
+
     const accessToken = localStorage.getItem("accessToken");
     const userId = localStorage.getItem("userId");
 
@@ -701,6 +732,15 @@ const Categories: React.FC<CategoriesProps> = ({
   };
 
   const handleBuyNow = async (item: Item & { status?: string }) => {
+    if (isGoldOrSilverItem(item)) {
+      setOxyGoldModal({
+        open: true,
+        action: "buy_now",
+        itemName: item.itemName,
+      });
+      return;
+    }
+
     const accessToken = localStorage.getItem("accessToken");
     const userId = localStorage.getItem("userId");
 
@@ -1008,6 +1048,9 @@ const Categories: React.FC<CategoriesProps> = ({
               onClick={() => {
                 setActiveCategoryType(type);
                 setActiveCategory("");
+                if (isGoldOrSilverCategory(type)) {
+                  setOxyGoldModal({ open: true, action: "category" });
+                }
               }}
               className={`flex-shrink-0 snap-start whitespace-nowrap transition-all duration-300 text-xs sm:text-sm font-medium border-b-2 rounded-t-md px-4 py-2 ${
                 activeCategoryType === type
@@ -1266,6 +1309,11 @@ const Categories: React.FC<CategoriesProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {(isGoldOrSilverCategory(activeCategory) ||
+        isGoldOrSilverCategory(activeCategoryType)) && (
+        <OxyGoldRedirectBanner className="mb-4 sm:mb-6" />
       )}
 
       {/* Items Grid */}
@@ -1872,6 +1920,13 @@ const Categories: React.FC<CategoriesProps> = ({
           </div>
         </div>
       </Modal>
+
+      <OxyGoldRedirectModal
+        open={oxyGoldModal.open}
+        onClose={() => setOxyGoldModal((prev) => ({ ...prev, open: false }))}
+        action={oxyGoldModal.action}
+        itemName={oxyGoldModal.itemName}
+      />
     </div>
   );
 };

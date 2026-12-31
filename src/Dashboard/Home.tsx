@@ -52,6 +52,13 @@ import grocerie from "../assets/img/Groceries.webp";
 import rice from "../assets/img/rice.webp";
 import customerApi from "../utils/axiosInstances";
 import SilverOfferTooltip, { isSilverProduct } from "../components/SilverOfferTooltip";
+import {
+  OxyGoldRedirectBanner,
+  OxyGoldRedirectModal,
+  OxyGoldRedirectAction,
+  isGoldOrSilverCategory,
+  isGoldOrSilverItem,
+} from "../components/OxyGoldRedirectModal";
 
 const RiceOfferFAQs = lazy(() => import("./Faqs"));
 
@@ -197,6 +204,11 @@ const Home: React.FC = () => {
 
   const [activeCategoryType, setActiveCategoryType] = useState<string>("");
   const [isBmvModalVisible, setIsBmvModalVisible] = useState(false);
+  const [oxyGoldModal, setOxyGoldModal] = useState<{
+    open: boolean;
+    action: OxyGoldRedirectAction;
+    itemName?: string;
+  }>({ open: false, action: "category" });
   const [activeCategory, setActiveCategory] = useState<string | null>(
     "All Items",
   );
@@ -881,6 +893,15 @@ const Home: React.FC = () => {
   const handleAddToCart = async (item: DashboardItem) => {
     if (!item.itemId) return;
 
+    if (isGoldOrSilverItem(item)) {
+      setOxyGoldModal({
+        open: true,
+        action: "add_to_cart",
+        itemName: item.itemName || item.title,
+      });
+      return;
+    }
+
     const accessToken = localStorage.getItem("accessToken");
     const userId = localStorage.getItem("userId");
 
@@ -1005,6 +1026,15 @@ const Home: React.FC = () => {
 
   const handleBuyNow = async (item: DashboardItem) => {
     if (!item.itemId) return;
+
+    if (isGoldOrSilverItem(item)) {
+      setOxyGoldModal({
+        open: true,
+        action: "buy_now",
+        itemName: item.itemName || item.title,
+      });
+      return;
+    }
 
     const accessToken = localStorage.getItem("accessToken");
     const userId = localStorage.getItem("userId");
@@ -1495,6 +1525,9 @@ const Home: React.FC = () => {
   };
 
   const handleCategoryChange = (categoryName: string) => {
+    if (isGoldOrSilverCategory(categoryName)) {
+      setOxyGoldModal({ open: true, action: "category" });
+    }
     if (activeCategory === categoryName) return;
 
     setActiveCategory(categoryName);
@@ -2099,6 +2132,11 @@ const Home: React.FC = () => {
               ))}
             </div>
           )}
+          {/* {(isGoldOrSilverCategory(activeCategory) ||
+            isGoldOrSilverCategory(activeCategoryType)) && (
+            <OxyGoldRedirectBanner className="mb-6" />
+          )} */}
+
           {/* Product Items (Shown when a category is selected) */}
           {activeCategory && (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4">
@@ -2671,6 +2709,14 @@ const Home: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* OXYGOLD.AI Redirect Modal */}
+      <OxyGoldRedirectModal
+        open={oxyGoldModal.open}
+        onClose={() => setOxyGoldModal((prev) => ({ ...prev, open: false }))}
+        action={oxyGoldModal.action}
+        itemName={oxyGoldModal.itemName}
+      />
 
       {/* Footer */}
       <Footer />

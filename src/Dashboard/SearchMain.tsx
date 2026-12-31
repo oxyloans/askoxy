@@ -28,6 +28,13 @@ import { CartContext } from "../until/CartContext";
 import { MinusOutlined, PlusOutlined } from "@ant-design/icons";
 import customerApi from "../utils/axiosInstances";
 import { SilverOfferTooltip, isSilverProduct } from "../components/SilverOfferTooltip";
+import {
+  OxyGoldRedirectBanner,
+  OxyGoldRedirectModal,
+  OxyGoldRedirectAction,
+  isGoldOrSilverCategory,
+  isGoldOrSilverItem,
+} from "../components/OxyGoldRedirectModal";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -107,6 +114,11 @@ const SearchMain: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [oxyGoldModal, setOxyGoldModal] = useState<{
+    open: boolean;
+    action: OxyGoldRedirectAction;
+    itemName?: string;
+  }>({ open: false, action: "category" });
   // ✅ store refs for each category section
   const categoryRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const productsTopRef = useRef<HTMLDivElement | null>(null);
@@ -183,6 +195,9 @@ const SearchMain: React.FC = () => {
   };
   const handleCategorySelect = (categoryName: string | null) => {
     setSelectedCategory(categoryName);
+    if (isGoldOrSilverCategory(categoryName)) {
+      setOxyGoldModal({ open: true, action: "category" });
+    }
 
     if (!productsTopRef.current) return;
 
@@ -276,6 +291,15 @@ const SearchMain: React.FC = () => {
   };
 
   const handleAddToCart = async (item: Product) => {
+    if (isGoldOrSilverItem(item)) {
+      setOxyGoldModal({
+        open: true,
+        action: "add_to_cart",
+        itemName: item.itemName,
+      });
+      return;
+    }
+
     if (!token || !customerId) {
       message.warning("Please login to add items to the cart.");
       setTimeout(() => navigate("/whatsapplogin"), 2000);
@@ -329,6 +353,15 @@ const SearchMain: React.FC = () => {
   };
 
   const handleBuyNow = async (item: Product) => {
+    if (isGoldOrSilverItem(item)) {
+      setOxyGoldModal({
+        open: true,
+        action: "buy_now",
+        itemName: item.itemName,
+      });
+      return;
+    }
+
     if (!token || !customerId) {
       message.warning("Please login to proceed.");
       setTimeout(() => navigate("/whatsapplogin"), 1500);
@@ -1080,6 +1113,9 @@ const SearchMain: React.FC = () => {
                 ) : (
                   // ✅ CATEGORY selected: ONLY that category items (others disappear)
                   <div className="search-grid-wrap">
+                    {/* {isGoldOrSilverCategory(selectedCategory) && (
+                      <OxyGoldRedirectBanner className="mb-4" />
+                    )} */}
                     <div className="search-grid">
                       {filteredData.items
                         .find((c) => c.categoryName === selectedCategory)
@@ -1095,6 +1131,13 @@ const SearchMain: React.FC = () => {
           </>
         )}
       </div>
+
+      <OxyGoldRedirectModal
+        open={oxyGoldModal.open}
+        onClose={() => setOxyGoldModal((prev) => ({ ...prev, open: false }))}
+        action={oxyGoldModal.action}
+        itemName={oxyGoldModal.itemName}
+      />
 
       <Footer />
     </div>

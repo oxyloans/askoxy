@@ -1,17 +1,18 @@
 import React from "react";
-import { ArrowRight, Gift, Sparkles } from "lucide-react";
+import { ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  OXYGOLD_BANNER_IMAGE_URL,
+  OXYGOLD_COPY,
+  OXYGOLD_LOGO_URL,
+  OXYGOLD_URL,
+} from "./OxyGoldRedirectModal";
 
-const OXYGOLD_LOGO_URL = "https://i.ibb.co/gb9bNnTZ/oxygoldlogo-bk.png";
 const TVRK_LOGO_URL = "https://i.ibb.co/m56zwXvg/logo-tvrk-1.webp";
-const SILVER_PROMO_IMAGE_URL =
-  "https://i.ibb.co/JwL57M1V/ec97db32-115b-4a61-a28d-8165a5160e40.jpg";
-const LOANS_WALKIN_ROUTE = "https://www.oxygold.ai";
 
 const OxyGoldSilverPromo: React.FC = () => {
-
   return (
     <section
-      aria-label="OXYGOLD.AI Silver Offer"
+      aria-label="OXYGOLD.AI Gold and Silver Offer"
       className="w-full bg-white py-5 sm:py-7 md:py-9"
     >
       <div className="mx-auto w-full max-w-8xl px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12">
@@ -26,7 +27,7 @@ const OxyGoldSilverPromo: React.FC = () => {
               {/* Brand Row: OXYGOLD.AI Logo + Tagline */}
               <div className="mb-4 flex flex-wrap items-center gap-3 sm:gap-4">
                 <a
-                  href="https://www.oxygold.ai/"
+                  href={OXYGOLD_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Visit OXYGOLD.AI"
@@ -42,45 +43,40 @@ const OxyGoldSilverPromo: React.FC = () => {
                 </a>
 
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5543C8]/20 bg-[#5543C8]/5 px-3.5 py-1.5 text-xs font-semibold text-[#5543C8] sm:text-sm">
-                  <Sparkles className="h-3.5 w-3.5 text-[#D71D8E]" />
-                  Every journey, wealth secured.
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#D71D8E]" />
+                  ASKOXY.AI → OXYGOLD.AI
                 </span>
               </div>
 
-              {/* Main Offer Headline */}
+              {/* Approved Headline */}
               <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-[#1a1a1a] sm:text-3xl lg:text-4xl">
-                Buy 5 Grams Silver.{" "}
-                <span className="bg-gradient-to-r from-[#C48A00] via-[#E1A517] to-[#D71D8E] bg-clip-text text-transparent">
-                  Win 5 Grams Silver!
-                </span>
+                {OXYGOLD_COPY.headline}
               </h2>
 
-              <div className="mt-3 inline-flex items-center rounded-full bg-gradient-to-r from-[#5543C8] to-[#D71D8E] px-4 py-1 text-xs font-bold uppercase tracking-wider text-white shadow-sm sm:text-sm">
-                Every Day
-              </div>
+              {/* Approved Subline */}
+              <p className="mt-3 text-sm font-medium text-[#4c4c4c] sm:text-base lg:text-lg">
+                {OXYGOLD_COPY.subline}
+              </p>
 
-              {/* Lucky Winner Highlight */}
-              <div className="mt-4 flex w-full items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E1A517]/15 text-[#C48A00]">
-                  <Gift className="h-5 w-5" />
+              {/* Approved Campaign Line */}
+              <div className="mt-4 flex w-full items-center gap-3 rounded-xl border border-[#E1A517]/30 bg-gradient-to-r from-[#fff8e6] to-[#fdf2f8] px-4 py-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E1A517]/20 text-[#C48A00]">
+                  <Sparkles className="h-4 w-4 text-[#D71D8E]" />
                 </span>
-                <p className="text-sm font-medium text-[#4c4c4c] sm:text-base">
-                  One Lucky Winner Will Receive a{" "}
-                  <strong className="font-extrabold text-[#1a1a1a]">
-                    FREE 5-Gram Silver Coin!
-                  </strong>
+                <p className="text-sm font-bold text-[#7c2d12] sm:text-base">
+                  {OXYGOLD_COPY.campaignLine}
                 </p>
               </div>
 
               {/* CTA & Sponsored By Row */}
               <div className="mt-6 flex w-full flex-col items-stretch justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                 <a
-                  href={LOANS_WALKIN_ROUTE}
+                  href={OXYGOLD_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5543C8] to-[#D71D8E] px-6 py-3 text-sm font-bold text-white shadow-md shadow-[#5543C8]/20 transition-all duration-200 hover:scale-[1.03] hover:shadow-lg active:scale-95 sm:text-base"
                 >
-                  Buy 5 Grams Silver
+                  {OXYGOLD_COPY.buttonText}
                   <ArrowRight className="h-4 w-4" />
                 </a>
 
@@ -109,15 +105,15 @@ const OxyGoldSilverPromo: React.FC = () => {
             {/* Right Side Image */}
             <div className="flex items-center justify-center lg:col-span-5">
               <a
-                href={LOANS_WALKIN_ROUTE}
+                href={OXYGOLD_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Explore Buy 5 Grams Silver offer"
-                className="group relative block w-full cursor-pointer overflow-hidden bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5543C8] focus-visible:ring-offset-2"
+                aria-label={OXYGOLD_COPY.buttonText}
+                className="group relative block w-full cursor-pointer overflow-hidden rounded-2xl bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5543C8] focus-visible:ring-offset-2"
               >
                 <img
-                  src={SILVER_PROMO_IMAGE_URL}
-                  alt="OXYGOLD.AI Buy 5 Grams Silver and Win 5 Grams Silver Every Day"
+                  src={OXYGOLD_BANNER_IMAGE_URL}
+                  alt={OXYGOLD_COPY.headline}
                   className="block h-auto w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   loading="lazy"
                   decoding="async"

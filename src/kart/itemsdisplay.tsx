@@ -35,6 +35,12 @@ import Footer from "../components/Footer";
 import { CartContext } from "../until/CartContext";
 import { AxiosError } from "axios";
 import BASE_URL, { resolveAskoxyUrl } from "../Config";
+import {
+  OxyGoldRedirectBanner,
+  OxyGoldRedirectModal,
+  OxyGoldRedirectAction,
+  isGoldOrSilverItem,
+} from "../components/OxyGoldRedirectModal";
 
 interface Item {
   itemId: string;
@@ -193,6 +199,11 @@ const ItemDisplayPage = () => {
   const [showGoldBreakdown, setShowGoldBreakdown] = useState(false);
   const [showSilverOfferModal, setShowSilverOfferModal] = useState(false);
   const [silverOfferShown, setSilverOfferShown] = useState(false);
+  const [oxyGoldModal, setOxyGoldModal] = useState<{
+    open: boolean;
+    action: OxyGoldRedirectAction;
+    itemName?: string;
+  }>({ open: false, action: "add_to_cart" });
   const context = useContext(CartContext);
 
   if (!context) {
@@ -674,6 +685,15 @@ const ItemDisplayPage = () => {
   };
 
   const handleAddToCart = async (item: Item & { status?: string }) => {
+    if (isGoldOrSilverItem(item)) {
+      setOxyGoldModal({
+        open: true,
+        action: "add_to_cart",
+        itemName: item.itemName,
+      });
+      return;
+    }
+
     const accessToken = localStorage.getItem("accessToken");
     const userId = localStorage.getItem("userId");
 
@@ -1740,6 +1760,10 @@ const ItemDisplayPage = () => {
                       </div>
                     </div>
                   )}
+
+                  {/* {itemDetails && isGoldOrSilverItem(itemDetails) && (
+                    <OxyGoldRedirectBanner className="my-4" />
+                  )} */}
 
                   <div className="border-t pt-4">
                     {itemDetails && (
@@ -3067,6 +3091,13 @@ const ItemDisplayPage = () => {
           );
         })()}
       </Modal> */}
+
+      <OxyGoldRedirectModal
+        open={oxyGoldModal.open}
+        onClose={() => setOxyGoldModal((prev) => ({ ...prev, open: false }))}
+        action={oxyGoldModal.action}
+        itemName={oxyGoldModal.itemName}
+      />
     </div>
   );
 };
