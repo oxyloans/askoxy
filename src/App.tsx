@@ -200,6 +200,9 @@ const ExamResultsPage = lazy(() => import("./components/ExamResultsPage"));
 const Partnersdasboard = lazy(
   () => import("./AskoxyAdmin/Freelanceradmin/Partnersdasboard"),
 );
+const PartnerHtmlPage = lazy(
+  () => import("./PartnerPortal/PartnerHtmlPage"),
+);
 const AdminRequirementList = lazy(
   () => import("./AskoxyAdmin/Freelanceradmin/AdminRequirementList"),
 );
@@ -1642,6 +1645,26 @@ const App: React.FC = () => {
                 />
               </Route>
               <Route path="/partner" element={<OxyLoansOverviewPage />} />
+              <Route
+                path="/partner/portal"
+                element={<PartnerHtmlPage portal="partner" />}
+              />
+              <Route
+                path="/partner/customer"
+                element={<PartnerHtmlPage portal="customer" />}
+              />
+              <Route
+                path="/partner/admin"
+                element={<PartnerHtmlPage portal="admin" />}
+              />
+              <Route
+                path="/partner/join/:code"
+                element={<PartnerHtmlPage portal="customer" />}
+              />
+              <Route
+                path="/partner/join-partner/:code"
+                element={<PartnerHtmlPage portal="partner" />}
+              />
               {/* ===================================================== */}
               {/* ✅ OTHER PUBLIC ROUTES */}
               {/* ===================================================== */}
@@ -2613,7 +2636,7 @@ const App: React.FC = () => {
               {/* ✅ ADMIN ROUTES */}
               {/* ===================================================== */}
               <Route path="/admin" element={<Login />} />
-              <Route path="/adminRegister" element={<Register />} />
+              {/* <Route path="/adminRegister" element={<Register />} /> */}
               <Route path="/admin" element={<AdminSidebar />}>
                 <Route path="dashboard" element={<Admin />} />
                 <Route path="instagram-leads" element={<InstagramLeads />} />

@@ -316,15 +316,15 @@ const imageContext = (require as any).context(
   false,
   /\.webp$/,
 );
+const imagePaths = new Set<string>(imageContext.keys());
 
 export const aprilImage = (
   slug: string,
   kind: "logo" | "photo" | "flyer",
 ): string | undefined => {
-  try {
-    const mod = imageContext(`./${slug}-${kind}.webp`);
-    return mod.default || mod;
-  } catch {
-    return undefined;
-  }
+  const path = `./${slug}-${kind}.webp`;
+  if (!imagePaths.has(path)) return undefined;
+
+  const mod = imageContext(path);
+  return mod.default || mod;
 };

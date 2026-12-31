@@ -786,7 +786,7 @@ const AprilIntakeSection: React.FC<AprilIntakeSectionProps> = ({
                             {u.logo ? (
                               <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl bg-white p-3 shadow-lg">
                                 <img
-                                  src={u.logo}
+                                  src={logo || u.logo}
                                   alt=""
                                   className="max-h-full max-w-full object-contain"
                                 />
@@ -1349,7 +1349,7 @@ const DetailModal: React.FC<DetailProps> = ({
   onApply,
 }) => {
   const v = info.variants?.[variant];
-  const logo = aprilImage(info.slug, "logo");
+  const logo = aprilImage(info.slug, "logo") || uni.logo || undefined;
   const photo = aprilImage(v?.slug || info.slug, "photo");
   const ug = v?.tuitionUG || info.tuitionUG;
   const pg = v?.tuitionPG || info.tuitionPG;

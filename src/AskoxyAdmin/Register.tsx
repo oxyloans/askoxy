@@ -40,35 +40,6 @@ const Register: React.FC = () => {
   const [isEmailSubmitted, setIsEmailSubmitted] = useState<boolean>(false);
   const navigate = useNavigate();
 
-  const handleEmailSubmit = async (): Promise<void> => {
-    if (!email) {
-      setError("Please enter your email");
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await axios.post<RegisterResponse>(
-        `${BASE_URL}/user-service/userEmailPassword`,
-        { email }
-      );
-
-      setIsEmailSubmitted(true);
-      setEmailOtpSession(response.data.emailOtpSession);
-      setSalt(response.data.salt);
-      message.success({
-        content: "OTP has been sent to your email",
-        icon: <MailOutlined />,
-        className: "custom-message-success",
-      });
-    } catch (err) {
-      setError("Network error. Please try again later.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const validateForm = (): boolean => {
     if (!emailOtp) {
@@ -164,7 +135,7 @@ const Register: React.FC = () => {
             <Button
               type="primary"
               block
-              onClick={handleEmailSubmit}
+              // onClick={()=>()}
               loading={loading}
               className="h-10 rounded-md font-medium shadow-md bg-blue-600 hover:bg-blue-500"
             >
